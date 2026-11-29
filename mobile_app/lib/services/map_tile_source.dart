@@ -7,7 +7,7 @@ class MapTileSource {
     String configuredUrl = const String.fromEnvironment('MAP_TILE_URL'),
   }) : urlTemplate = configuredUrl.isNotEmpty
            ? configuredUrl
-           : '${apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/map-tiles/{z}/{x}/{y}.png',
+           : _defaultUrl(apiBaseUrl),
        headers = isWeb
            ? const {}
            : const {
@@ -15,4 +15,14 @@ class MapTileSource {
              };
   final String urlTemplate;
   final Map<String, String> headers;
+  static String _defaultUrl(String apiBaseUrl) {
+    final origin = Uri.parse(apiBaseUrl);
+    if (origin.scheme == 'http' ||
+        origin.host == 'localhost' ||
+        origin.host == '127.0.0.1' ||
+        origin.host.endsWith('.onrender.com')) {
+      return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    }
+    return '${apiBaseUrl.replaceFirst(RegExp(r'/+$'), '')}/map-tiles/{z}/{x}/{y}.png';
+  }
 }

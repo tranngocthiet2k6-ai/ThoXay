@@ -2,6 +2,19 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tho_xay_mobile/services/map_tile_source.dart';
 
 void main() {
+  test('local backend without Nginx loads public OSM tiles', () {
+    for (final origin in [
+      'http://localhost:8080',
+      'http://127.0.0.1:18089',
+      'http://10.0.2.2:8080',
+      'http://192.168.1.8:8080',
+    ]) {
+      expect(
+        MapTileSource(isWeb: true, apiBaseUrl: origin).urlTemplate,
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      );
+    }
+  });
   test(
     'phone browsers and APKs both use the working application tile endpoint',
     () {

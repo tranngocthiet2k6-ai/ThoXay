@@ -174,13 +174,11 @@ class ProfileSummary extends StatelessWidget {
                   value: completed == 0 ? '—' : rating.toStringAsFixed(1),
                   label: 'Đánh giá',
                 ),
-                (value: '—', label: 'Đúng giờ'),
+                (value: '$score/100', label: 'Uy tín'),
               ])
                 Expanded(
                   child: Tooltip(
-                    message: item.label == 'Đúng giờ'
-                        ? 'Chưa có thống kê tỷ lệ đúng giờ từ hệ thống chấm công.'
-                        : item.label,
+                    message: item.label,
                     child: Column(
                       children: [
                         Text(

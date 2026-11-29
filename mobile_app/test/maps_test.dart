@@ -62,6 +62,33 @@ Job job(int id, double lat, double lng) => Job(
 );
 
 void main() {
+  testWidgets('salary marker fits enlarged text without overflow', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(2)),
+          child: child!,
+        ),
+        home: Scaffold(
+          body: JobsMap(
+            center: const GeoPoint(10.7769, 106.7009),
+            jobs: [job(1, 10.778, 106.702)],
+            tileProvider: MemoryTiles(),
+            onJobTap: (_) {},
+          ),
+        ),
+      ),
+    );
+    await settleMap(tester);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('map picker requires a tap and returns the selected coordinate', (
     tester,
   ) async {

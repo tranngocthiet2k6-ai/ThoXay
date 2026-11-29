@@ -28,7 +28,7 @@ void main() {
           'Tay nghề',
           'Chứng chỉ',
           'Đã lưu',
-          'Ngân hàng',
+          'Mở ví',
           'Trợ giúp',
           'Cài đặt',
         ];
@@ -41,8 +41,8 @@ void main() {
         expect(positions[4].dy, positions[5].dy);
         expect(positions[0].dx, lessThan(positions[1].dx));
         expect(positions[1].dx, lessThan(positions[2].dx));
-        await tester.ensureVisible(find.text('Ngân hàng'));
-        await tester.tap(find.text('Ngân hàng'));
+        await tester.ensureVisible(find.text('Mở ví'));
+        await tester.tap(find.text('Mở ví'));
         expect(tab, 3);
         if (!worker) {
           await tester.ensureVisible(find.text('Đã lưu'));
@@ -55,9 +55,7 @@ void main() {
           isFalse,
         );
         expect(
-          find.byTooltip(
-            'Chưa có thống kê tỷ lệ đúng giờ từ hệ thống chấm công.',
-          ),
+          find.byTooltip('Uy tín'),
           findsOneWidget,
         );
         await tester.pumpWidget(const SizedBox());

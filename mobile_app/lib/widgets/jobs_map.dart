@@ -98,8 +98,14 @@ class JobsMap extends StatelessWidget {
         if (group.length > 1)
           Marker(
             point: LatLng(group.first.latitude, group.first.longitude),
-            width: 116,
-            height: 52,
+            width:
+                116 +
+                (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 48) *
+                    8,
+            height:
+                52 +
+                (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(0, 48) *
+                    2,
             child: Semantics(
               button: true,
               label: '${group.length} công trình gần nhau',
@@ -114,8 +120,20 @@ class JobsMap extends StatelessWidget {
           for (final job in group)
             Marker(
               point: LatLng(job.latitude, job.longitude),
-              width: 112,
-              height: 56,
+              width:
+                  112 +
+                  (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(
+                        0,
+                        48,
+                      ) *
+                      8,
+              height:
+                  56 +
+                  (MediaQuery.textScalerOf(context).scale(12) - 12).clamp(
+                        0,
+                        48,
+                      ) *
+                      2,
               alignment: Alignment.topCenter,
               child: Tooltip(
                 message: '${job.title} · ${money(job.salaryPerDay)}/ngày',

@@ -425,7 +425,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             },
           ),
           (
-            'Ngân hàng',
+            'Mở ví',
             '34ce5',
             () {
               if (widget.onNavigateTab != null) {

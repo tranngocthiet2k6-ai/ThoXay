@@ -227,6 +227,9 @@ Trên web và Android/iOS, ảnh bản đồ đi qua `/map-tiles/{z}/{x}/{y}.png
 origin API để tránh phụ thuộc kết nối trực tiếp từ điện thoại tới máy chủ tile.
 Khi triển khai web ở domain khác, cập nhật origin được phép trong CORS của
 đường tile; mẫu Nginx hiện cho phép `https://thoxay.vercel.app`.
+Các bản chạy với API HTTP local/LAN và Render dùng tile OSM HTTPS trực tiếp vì
+Spring Boot không cung cấp proxy tile. Với một host khác không có Nginx,
+truyền `--dart-define=MAP_TILE_URL=https://tile.openstreetmap.org/{z}/{x}/{y}.png`.
 Nginx trong `deploy/aws/` giới hạn đường dẫn tile, xác minh HTTPS, gửi định danh
 ThoXay và giữ cache theo header nguồn (mặc định 7 ngày, tối đa 128 MB).
 API và ảnh hồ sơ không dùng cache tile. Flutter thử lại lỗi kết nối ngắn hạn
