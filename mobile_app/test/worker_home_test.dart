@@ -418,7 +418,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Gọi chủ thầu: 0900000002'), findsOneWidget);
     expect(find.text('Nhắn tin'), findsOneWidget);
-    expect(find.text('Hủy việc đang làm'), findsNothing);
+    expect(find.text('Hủy việc đang làm'), findsOneWidget);
     api.dispose();
   });
 }

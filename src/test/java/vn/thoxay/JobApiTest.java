@@ -23,9 +23,16 @@ class JobApiTest {
     @Autowired ObjectMapper json;
     private final String request = """
         {"title":"Xây nhà phố","description":"Bao cơm trưa","jobType":"Thợ chính",
-        "salaryPerDay":500000,"address":"Quận 1","latitude":10.7769,"longitude":106.7009,"requiredWorkers":2}
+        "salaryPerDay":500000,"address":"Quận 1","latitude":10.7769,"longitude":106.7009,"requiredWorkers":2,
+        "startsOn":"2030-01-01","endsOn":"2030-01-02"}
         """;
 
+    @Test void newJobsRequireAnExplicitSchedule() throws Exception {
+        var owner=user("0922222299",Role.ROLE_CONTRACTOR);
+        var body=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(request);body.remove("startsOn");body.remove("endsOn");
+        mvc.perform(post("/api/jobs").header("Authorization",token(owner)).contentType("application/json").content(body.toString()))
+            .andExpect(status().isBadRequest());
+    }
     @Test void rejectsSalaryAtOrBelow200000WhenPosting() throws Exception {
         User owner = user("0922222226", Role.ROLE_CONTRACTOR);
         for (String amount : new String[]{"0", "199999", "200000"}) {

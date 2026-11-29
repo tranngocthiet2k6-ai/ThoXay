@@ -31,7 +31,7 @@ public class ApplicationCancellationService {
         if (!application.getWorker().getId().equals(actor.getId()))
             throw new ApiException(HttpStatus.FORBIDDEN, "Bạn chỉ được hủy đơn của chính mình");
         if (application.getStatus() == ApplicationStatus.CANCELLED) return ApplicationResponse.of(application);
-        if (application.getStatus() != ApplicationStatus.ACCEPTED || job.getStatus() != JobStatus.IN_PROGRESS || application.getWorkerRating() != null)
+        if (application.getStatus() != ApplicationStatus.ACCEPTED || (job.getStatus() != JobStatus.IN_PROGRESS && job.getStatus() != JobStatus.OPEN) || application.getWorkerRating() != null || job.getRatingsFinalizedAt() != null || application.getPaidAt() != null)
             throw new ApiException(HttpStatus.CONFLICT, "Chỉ được hủy đơn đã nhận của công trình đang thi công");
         User worker = workers.lockWorkers(List.of(actor.getId())).get(0);
         int before = worker.getReputationScore();

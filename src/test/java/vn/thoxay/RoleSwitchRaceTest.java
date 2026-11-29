@@ -39,7 +39,7 @@ class RoleSwitchRaceTest {
     }
     @Test void postingAndSwitchingCannotLeaveAnOpenJobOwnedByActiveWorkerMode() throws Exception {
         int[] status=race(() -> change(owner,"ROLE_WORKER"), () -> mvc.perform(post("/api/jobs").header("Authorization",token(owner)).contentType("application/json")
-            .content("{\"title\":\"Race job\",\"description\":\"QA\",\"jobType\":\"Thợ chính\",\"salaryPerDay\":450000,\"address\":\"QA\",\"latitude\":10,\"longitude\":106,\"requiredWorkers\":1}")).andReturn().getResponse().getStatus());
+            .content("{\"title\":\"Race job\",\"description\":\"QA\",\"jobType\":\"Thợ chính\",\"salaryPerDay\":450000,\"address\":\"QA\",\"latitude\":10,\"longitude\":106,\"requiredWorkers\":1,\"startsOn\":\"2030-01-01\",\"endsOn\":\"2030-01-02\"}")).andReturn().getResponse().getStatus());
         assertThat(status[0]).isIn(200,409); assertThat(status[1]).isIn(201,401,403,409);
         var actual=users.findById(owner.getId()).orElseThrow();
         assertThat(actual.getRole()==Role.ROLE_WORKER && jobs.count()>0).isFalse();

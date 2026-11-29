@@ -53,7 +53,7 @@ class ApplicationCancellationApiTest {
         mvc.perform(put(path()).header("Authorization",token(worker)).contentType("application/json").content("{\"reason\":\""+"x".repeat(501)+"\"}")).andExpect(status().isBadRequest());
         application.setStatus(ApplicationStatus.PENDING); applications.saveAndFlush(application); assertThat(cancel(worker)).isEqualTo(409);
         application.setStatus(ApplicationStatus.ACCEPTED); applications.saveAndFlush(application);
-        for (JobStatus state : List.of(JobStatus.OPEN,JobStatus.COMPLETED,JobStatus.CANCELLED)) { job.setStatus(state); jobs.saveAndFlush(job); assertThat(cancel(worker)).isEqualTo(409); }
+        for (JobStatus state : List.of(JobStatus.COMPLETED,JobStatus.CANCELLED)) { job.setStatus(state); jobs.saveAndFlush(job); assertThat(cancel(worker)).isEqualTo(409); }
         assertThat(events.count()).isZero(); assertThat(users.findById(worker.getId()).orElseThrow().getReputationScore()).isEqualTo(100);
     }
     @Test void vacancyCanBeFoundAndFilledWithoutRatingCancelledWorker() throws Exception {
@@ -95,6 +95,13 @@ class ApplicationCancellationApiTest {
             assertThat(events.count()).isEqualTo(saved.getStatus()==ApplicationStatus.CANCELLED ? 1 : 0);
             assertThat(users.findById(worker.getId()).orElseThrow().getReputationScore()).isEqualTo(saved.getStatus()==ApplicationStatus.CANCELLED ? 65 : 80);
         } finally { pool.shutdownNow(); }
+    }
+    @Test void acceptedWorkerCanCancelBeforeRecruitmentIsFull() throws Exception {
+        job.setStatus(JobStatus.OPEN);job.setRequiredWorkers(2);jobs.saveAndFlush(job);
+        org.assertj.core.api.Assertions.assertThat(cancel(worker)).isEqualTo(200);
+        org.assertj.core.api.Assertions.assertThat(cancel(worker)).isEqualTo(200);
+        org.assertj.core.api.Assertions.assertThat(applications.findById(application.getId()).orElseThrow().getStatus()).isEqualTo(ApplicationStatus.CANCELLED);
+        org.assertj.core.api.Assertions.assertThat(events.count()).isEqualTo(1);
     }
     private void parallel(Callable<Integer> a, Callable<Integer> b) throws Exception {
         ExecutorService pool=Executors.newFixedThreadPool(2); CountDownLatch start=new CountDownLatch(1);

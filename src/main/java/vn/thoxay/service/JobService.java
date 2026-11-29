@@ -49,6 +49,8 @@ public class JobService {
         em.refresh(contractor, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         if (!contractor.isActive()) throw new vn.thoxay.exception.AccountLockedException();
         if (contractor.getRole() != Role.ROLE_CONTRACTOR) throw new org.springframework.security.access.AccessDeniedException("Vai trò đã thay đổi");
+        if (request.startsOn() == null || request.endsOn() == null)
+            throw new vn.thoxay.exception.ApiException(org.springframework.http.HttpStatus.BAD_REQUEST,"Công trình mới cần đủ ngày bắt đầu và kết thúc");
         validateDates(request);
         Job job = new Job(); job.setAttendanceRequired(true); job.setContractor(contractor); job.setTitle(request.title().trim());
         job.setDescription(request.description()); job.setJobType(request.jobType());

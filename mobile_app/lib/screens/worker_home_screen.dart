@@ -775,7 +775,8 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                                   ),
                                 if (application.status == 'ACCEPTED' &&
                                     application.jobRating == null &&
-                                    application.job.status == 'IN_PROGRESS')
+                                    (application.job.status == 'IN_PROGRESS' ||
+                                        application.job.status == 'OPEN'))
                                   OutlinedButton.icon(
                                     onPressed: _loading || _cancelling
                                         ? null
