@@ -9,6 +9,7 @@ public class WorkLog {
  @Column(nullable=false,length=1000) private String caption="";
  @Column(nullable=false,columnDefinition="bytea") private byte[] photo;
  @Column(name="detail_photo",columnDefinition="bytea") private byte[] detailPhoto;
+ @Column(nullable=false) @org.hibernate.annotations.ColumnDefault("true") private boolean requiresDetailPhoto=true;
  @Column(nullable=false,length=30) private String status="PENDING";
  @Column(nullable=false,length=500) private String feedback="";
  @Column(nullable=false) private Instant createdAt=Instant.now();

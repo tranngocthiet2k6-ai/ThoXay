@@ -235,7 +235,7 @@ CREATE TABLE IF NOT EXISTS attendance_records (
 CREATE TABLE IF NOT EXISTS attendance_corrections (
  id BIGSERIAL PRIMARY KEY,
  attendance_id BIGINT NOT NULL REFERENCES attendance_records(id) ON DELETE CASCADE,
- original_checked_out_at TIMESTAMPTZ NOT NULL, original_method VARCHAR(10) NOT NULL,
+ original_checked_out_at TIMESTAMPTZ, original_method VARCHAR(10),
  original_latitude DOUBLE PRECISION, original_longitude DOUBLE PRECISION, original_accuracy DOUBLE PRECISION,
  status VARCHAR(30) NOT NULL CHECK (status IN ('AUTO_UNDONE','PENDING','APPROVED','REJECTED')),
  reason VARCHAR(500) NOT NULL, requested_at TIMESTAMPTZ NOT NULL, requested_by BIGINT NOT NULL,
@@ -252,6 +252,7 @@ CREATE TABLE IF NOT EXISTS work_logs (
  id BIGSERIAL PRIMARY KEY,attendance_id BIGINT NOT NULL UNIQUE REFERENCES attendance_records(id) ON DELETE CASCADE,
  caption VARCHAR(1000) NOT NULL DEFAULT '',photo BYTEA NOT NULL CHECK(octet_length(photo)<=2097152),
  detail_photo BYTEA CHECK(detail_photo IS NULL OR octet_length(detail_photo)<=2097152),
+ requires_detail_photo BOOLEAN NOT NULL DEFAULT TRUE,
  status VARCHAR(30) NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','APPROVED','CHANGES_REQUESTED')),
  feedback VARCHAR(500) NOT NULL DEFAULT '',created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
  reviewed_at TIMESTAMPTZ,version BIGINT NOT NULL DEFAULT 0,correction_revision BIGINT NOT NULL DEFAULT 0

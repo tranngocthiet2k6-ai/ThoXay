@@ -29,6 +29,28 @@ class AttendanceTest {
  @Autowired TestClock clock;@Autowired MockMvc mvc;@Autowired ObjectMapper json;@Autowired UserRepository users;@Autowired JobRepository jobs;@Autowired JobApplicationRepository applications;@Autowired JwtUtil jwt;@Autowired AttendanceRepository records;@Autowired ShiftCodeRepository codes;@Autowired WalletAccountRepository wallets;@Autowired WorkLogRepository logs;
  User worker,owner,outsider;Job job;JobApplication app;
  @Autowired AttendanceCorrectionRepository corrections;
+ @Test void forgottenCheckoutCanBeRequestedAndReviewedAfterTheJobEnds()throws Exception{
+  mark("check-in",gps(),200);var row=record();var start=row.getCheckedInAt();
+  clock.now=Instant.parse("2030-03-04T01:00:00Z");
+  correct(worker,row.getVersion(),200,"PENDING");
+  var audit=corrections.findByAttendanceIdOrderByIdDesc(row.getId()).get(0);
+  assertThat(audit.getOriginalCheckedOutAt()).isNull();
+  decision(owner,true,null,"",409);
+  decision(owner,true,start.minusSeconds(1),"",409);
+  decision(owner,true,Instant.parse("2030-03-02T09:00:00Z"),"",409);
+  var end=Instant.parse("2030-03-01T09:00:00Z");decision(owner,true,end,"Đã đối chiếu giờ ra",200);
+  assertThat(row.getCheckedOutAt()).isEqualTo(end);assertThat(row.getCheckoutMethod()).isEqualTo("ADJUSTED");
+  assertThat(row.getCheckedInAt()).isEqualTo(start);decision(owner,true,end,"",409);
+  upload();
+ }
+ @Test void newWorkLogCannotBeSubmittedWithOnlyOnePhoto()throws Exception{
+  mark("check-in",gps(),200);mark("check-out",gps(),200);
+  mvc.perform(multipart("/api/applications/"+app.getId()+"/work-logs")
+   .file(new MockMultipartFile("photo","qa.png","image/png",png(0x666666)))
+   .param("day",LocalDate.now(clock).toString()).header("Authorization",token(worker)))
+   .andExpect(status().isBadRequest());
+  assertThat(logs.findByAttendanceId(record().getId())).isEmpty();
+ }
  @Test void quickUndoPreservesCheckinAndOriginalEvidenceWithoutCreatingAnotherShift()throws Exception{
   mark("check-in",gps(),200);var start=record().getCheckedInAt();clock.now=clock.now.plusSeconds(15);mark("check-out",gps(),200);
   var end=record().getCheckedOutAt();clock.now=clock.now.plusSeconds(120);
@@ -174,7 +196,7 @@ class AttendanceTest {
   assertThat(stored.getPhoto()).isEqualTo(photo);assertThat(stored.getDetailPhoto()).isEqualTo(detail);assertThat(stored.getVersion()).isEqualTo(version);
  }
  @Test void replacingOnlyDetailInvalidatesOldReviewAndLegacyLogsStillWork()throws Exception{
-  mark("check-in",gps(),200);mark("check-out",gps(),200);long id=upload();
+  mark("check-in",gps(),200);mark("check-out",gps(),200);var legacy=new WorkLog();legacy.setAttendance(record());legacy.setPhoto(png(0x666666));legacy.setRequiresDetailPhoto(false);long id=logs.saveAndFlush(legacy).getId();
   mvc.perform(get("/api/work-logs/"+id+"/photo").param("detail","true").header("Authorization",token(owner))).andExpect(status().isNotFound());
   mvc.perform(twoPhotosRequest(png(0x336699))).andExpect(status().isOk());long oldVersion=logs.findById(id).orElseThrow().getVersion();
   mvc.perform(twoPhotosRequest(png(0x993366))).andExpect(status().isOk());
@@ -188,7 +210,7 @@ class AttendanceTest {
  String code()throws Exception{var r=mvc.perform(post("/api/jobs/"+job.getId()+"/attendance/shift-code").header("Authorization",token(owner))).andExpect(status().isOk()).andReturn();return json.readTree(r.getResponse().getContentAsString()).get("token").asText();}
  long upload()throws Exception{var r=mvc.perform(uploadRequest()).andExpect(status().isOk()).andReturn();return json.readTree(r.getResponse().getContentAsString()).get("items").get(0).get("logId").asLong();}
  org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder uploadRequest()throws Exception{return uploadRequest("Tiến độ trong ngày QA");}
- org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder uploadRequest(String caption)throws Exception{var out=new ByteArrayOutputStream();javax.imageio.ImageIO.write(new BufferedImage(320,240,BufferedImage.TYPE_INT_RGB),"png",out);return multipart("/api/applications/"+app.getId()+"/work-logs").file(new MockMultipartFile("photo","qa.png","image/png",out.toByteArray())).param("day",LocalDate.now(clock).toString()).param("caption",caption).header("Authorization",token(worker));}
+ org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder uploadRequest(String caption)throws Exception{var out=new ByteArrayOutputStream();javax.imageio.ImageIO.write(new BufferedImage(320,240,BufferedImage.TYPE_INT_RGB),"png",out);return multipart("/api/applications/"+app.getId()+"/work-logs").file(new MockMultipartFile("photo","qa.png","image/png",out.toByteArray())).file(new MockMultipartFile("detailPhoto","detail.png","image/png",png(0x336699))).param("day",record().getWorkDay().toString()).param("caption",caption).header("Authorization",token(worker));}
  void review(long id,boolean approved,String feedback)throws Exception{mvc.perform(put("/api/work-logs/"+id+"/review").header("Authorization",token(owner)).contentType("application/json").content(json.writeValueAsString(Map.of("approved",approved,"feedback",feedback,"version",logs.findById(id).orElseThrow().getVersion())))).andExpect(status().isOk());}
  Map<String,Object> gps(){return Map.of("latitude",10,"longitude",106,"accuracyMeters",10);}
  User user(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}

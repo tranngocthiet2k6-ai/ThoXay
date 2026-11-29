@@ -8,6 +8,7 @@ import 'package:tho_xay_mobile/models/models.dart';
 import 'package:tho_xay_mobile/screens/attendance_screen.dart';
 import 'package:tho_xay_mobile/services/api_service.dart';
 import 'package:tho_xay_mobile/services/location_service.dart';
+import 'package:tho_xay_mobile/widgets/checkout_correction_actions.dart';
 
 class Gps extends LocationService {
   @override
@@ -159,6 +160,47 @@ class AttendanceApi extends ApiService {
 }
 
 void main() {
+  testWidgets(
+    'forgotten checkout from a previous day offers an owner-reviewed correction',
+    (tester) async {
+      final api = AttendanceApi()..canUndo = false;
+      final row = AttendanceEntry.fromJson({
+        'id': 1,
+        'applicationId': 3,
+        'workerName': 'QA',
+        'workDay': '2030-03-01',
+        'checkedInAt': '2030-03-01T01:00:00Z',
+        'version': 0,
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: CheckoutCorrectionActions(
+              api: api,
+              row: row,
+              job: fixture,
+              worker: true,
+              today: DateTime(2030, 3, 2),
+              onChanged: () async {},
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Bổ sung giờ ra bị thiếu'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byType(TextFormField),
+        'Quên kết thúc ca hôm trước',
+      );
+      await tester.tap(find.text('Gửi yêu cầu điều chỉnh'));
+      await tester.pumpAndSettle();
+      expect(api.corrections, 1);
+      expect(api.correctionStatus, 'PENDING');
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
   test('QR parser rejects other job IDs and unrelated QR payloads', () {
     final code = ShiftCode.fromJson({
       'jobId': 1,

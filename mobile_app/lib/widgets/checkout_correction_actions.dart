@@ -61,7 +61,10 @@ class _CheckoutCorrectionActionsState extends State<CheckoutCorrectionActions> {
   Future<void> _request() async {
     final reason = await showDialog<String>(
       context: context,
-      builder: (_) => _CorrectionDialog(canUndo: widget.row.canUndoCheckout),
+      builder: (_) => _CorrectionDialog(
+        canUndo: widget.row.canUndoCheckout,
+        missingCheckout: widget.row.checkedOutAt == null,
+      ),
     );
     if (reason == null || !mounted) return;
     await _run(() async {
@@ -131,7 +134,7 @@ class _CheckoutCorrectionActionsState extends State<CheckoutCorrectionActions> {
                         style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                       Text(
-                        'Giờ ra ban đầu: ${_timestamp(item['originalCheckedOutAt'])} · ${item['originalMethod']}',
+                        'Giờ ra ban đầu: ${_timestamp(item['originalCheckedOutAt'])} · ${item['originalMethod'] ?? 'Chưa ghi nhận'}',
                       ),
                       Text(
                         'Yêu cầu: ${_timestamp(item['requestedAt'])} · Tài khoản #${item['requestedBy']}',
@@ -168,6 +171,7 @@ class _CheckoutCorrectionActionsState extends State<CheckoutCorrectionActions> {
   }
 
   String _timestamp(dynamic raw) {
+    if (raw == null) return 'Chưa ghi nhận';
     final vn = DateTime.parse(raw as String)
         .toUtc()
         .add(const Duration(hours: 7));
@@ -191,11 +195,18 @@ class _CheckoutCorrectionActionsState extends State<CheckoutCorrectionActions> {
           if (row.correctionFeedback.isNotEmpty)
             Text('Phản hồi: ${row.correctionFeedback}'),
         ],
-        if (widget.worker && row.checkedOutAt != null && !row.correctionPending)
+        if (widget.worker &&
+            !row.correctionPending &&
+            (row.checkedOutAt != null ||
+                isoDay(row.day).compareTo(isoDay(widget.today)) < 0))
           TextButton.icon(
             onPressed: enabled ? _request : null,
             icon: const Icon(Icons.undo),
-            label: const Text('Báo kết thúc nhầm'),
+            label: Text(
+              row.checkedOutAt == null
+                  ? 'Bổ sung giờ ra bị thiếu'
+                  : 'Báo kết thúc nhầm',
+            ),
           ),
         if (!widget.worker && row.correctionPending)
           Wrap(
@@ -227,8 +238,12 @@ class _CheckoutCorrectionActionsState extends State<CheckoutCorrectionActions> {
 }
 
 class _CorrectionDialog extends StatefulWidget {
-  const _CorrectionDialog({required this.canUndo});
+  const _CorrectionDialog({
+    required this.canUndo,
+    this.missingCheckout = false,
+  });
   final bool canUndo;
+  final bool missingCheckout;
   @override
   State<_CorrectionDialog> createState() => _CorrectionDialogState();
 }
@@ -244,7 +259,9 @@ class _CorrectionDialogState extends State<_CorrectionDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Báo kết thúc nhầm'),
+    title: Text(
+      widget.missingCheckout ? 'Bổ sung giờ ra bị thiếu' : 'Báo kết thúc nhầm',
+    ),
     content: Form(
       key: _form,
       child: Column(
@@ -342,9 +359,10 @@ class _CorrectionReviewDialogState extends State<_CorrectionReviewDialog> {
               if (!_reopen)
                 OutlinedButton(
                   onPressed: () async {
-                    final vn = widget.row.checkedOutAt!.toUtc().add(
-                      const Duration(hours: 7),
-                    );
+                    final vn =
+                        (widget.row.checkedOutAt ?? widget.row.checkedInAt)
+                            .toUtc()
+                            .add(const Duration(hours: 7));
                     final time = await showTimePicker(
                       context: context,
                       initialTime: TimeOfDay.fromDateTime(vn),
