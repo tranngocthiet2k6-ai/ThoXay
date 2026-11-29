@@ -95,7 +95,11 @@ class JobSearchFilters extends StatelessWidget {
                 IconButton(
                   tooltip: 'Bộ lọc vị trí',
                   onPressed: onAdvanced,
-                  icon: const FigmaIcon('d2b73', size: 20),
+                  icon: FigmaIcon(
+                    'd2b73',
+                    size: 20,
+                    color: AppPalette.of(context).ink,
+                  ),
                 ),
               if (controller.text.isNotEmpty)
                 IconButton(
