@@ -467,6 +467,7 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                             )
                           else
                             WeatherCard(
+                              compact: true,
                               api: widget.api,
                               latitude: _position!.latitude,
                               longitude: _position!.longitude,
@@ -598,6 +599,7 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                             key: _mapKey,
                             child: JobMapPreview(
                               compact: true,
+                              showPreview: false,
                               center: _position!,
                               jobs: _visibleJobs,
                               onJobTap: _showMapJob,

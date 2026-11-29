@@ -19,6 +19,7 @@ class JobMapPreview extends StatefulWidget {
     this.onMarkerTap,
     this.expanded = false,
     this.compact = false,
+    this.showPreview = true,
   });
   final GeoPoint center;
   final List<Job> jobs;
@@ -28,6 +29,7 @@ class JobMapPreview extends StatefulWidget {
   final ValueChanged<Job>? onMarkerTap;
   final bool expanded;
   final bool compact;
+  final bool showPreview;
   @override
   State<JobMapPreview> createState() => _JobMapPreviewState();
 }
@@ -36,6 +38,30 @@ class _JobMapPreviewState extends State<JobMapPreview> {
   int? _selected;
   @override
   Widget build(BuildContext context) {
+    if (!widget.showPreview && !widget.expanded) {
+      return Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onExpand,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                const Icon(Icons.map_outlined),
+                const SizedBox(width: 12),
+                const Expanded(child: Text('Xem bản đồ')),
+                Text(
+                  '${widget.jobs.length} công trình',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final job =
         widget.jobs.where((j) => j.id == _selected).firstOrNull ??
         widget.jobs.firstOrNull;

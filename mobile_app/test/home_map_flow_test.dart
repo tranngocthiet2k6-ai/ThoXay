@@ -11,8 +11,29 @@ import 'package:tho_xay_mobile/widgets/work_commitment.dart';
 import 'worker_home_test.dart'
     show WorkerApi, FixedLocation, NegotiatingWorkerApi;
 import 'contractor_home_test.dart' show ContractorApi;
+import 'weather_discovery_test.dart' show WeatherWorkerApi;
 
 void main() {
+  testWidgets('a nearby job title is visible before scrolling at 360x800', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final api = WeatherWorkerApi();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: WorkerHomeScreen(api: api, location: FixedLocation()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Xây nhà phố').hitTestable(), findsOneWidget);
+    expect(find.text('Xem bản đồ').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    api.dispose();
+  });
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
     await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
@@ -124,6 +145,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.text('Xem bản đồ'));
     await tapVisible(tester, find.byKey(const ValueKey('job-marker-1')));
     await tapVisible(tester, find.text('Nhận việc'));
     expect(find.byType(WorkCommitmentDialog), findsOneWidget);
@@ -146,6 +168,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tapVisible(tester, find.text('Xem bản đồ'));
       await tapVisible(tester, find.byKey(const ValueKey('job-marker-1')));
       final applied = find.widgetWithText(FilledButton, 'Đã ứng tuyển');
       expect(tester.widget<FilledButton>(applied).onPressed, isNull);

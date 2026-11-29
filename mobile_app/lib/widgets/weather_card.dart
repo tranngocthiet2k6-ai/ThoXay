@@ -15,11 +15,13 @@ class WeatherCard extends StatefulWidget {
     required this.longitude,
     required this.areaLabel,
     this.refreshToken,
+    this.compact = false,
   });
   final ApiService api;
   final double latitude, longitude;
   final String areaLabel;
   final Object? refreshToken;
+  final bool compact;
   @override
   State<WeatherCard> createState() => _WeatherCardState();
 }
@@ -106,6 +108,26 @@ class _WeatherCardState extends State<WeatherCard> with WidgetsBindingObserver {
             onPressed: _load,
             icon: const Icon(Icons.refresh),
           ),
+        ),
+      );
+    }
+    if (widget.compact &&
+        !_expanded &&
+        !weather.storm &&
+        !weather.wet &&
+        (weather.wind ?? 0) < 40 &&
+        (weather.apparent ?? 0) < 35) {
+      return Card(
+        child: ListTile(
+          onTap: () => setState(() => _expanded = true),
+          leading: Icon(
+            weather.isDay ? Icons.wb_sunny_outlined : Icons.nightlight_outlined,
+          ),
+          title: Text('${weather.temperature!.round()}°C · ${weather.label}'),
+          subtitle: Text(
+            'Open-Meteo · CC BY 4.0${weather.stale ? ' · Dữ liệu lưu gần nhất' : ''}',
+          ),
+          trailing: const Icon(Icons.expand_more),
         ),
       );
     }

@@ -30,21 +30,70 @@ class _WeatherApi extends ApiService {
   }
 }
 
-Widget _card(_WeatherApi api, {double latitude = 10}) => MaterialApp(
-  home: Scaffold(
-    body: ListView(
-      children: [
-        WeatherCard(
-          api: api,
-          latitude: latitude,
-          longitude: 106,
-          areaLabel: 'Công trình A',
+Widget _card(_WeatherApi api, {double latitude = 10, bool compact = false}) =>
+    MaterialApp(
+      home: Scaffold(
+        body: ListView(
+          children: [
+            WeatherCard(
+              compact: compact,
+              api: api,
+              latitude: latitude,
+              longitude: 106,
+              areaLabel: 'Công trình A',
+            ),
+          ],
         ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
 void main() {
+  testWidgets(
+    'compact weather expands details and keeps hazardous weather advice visible',
+    (tester) async {
+      final api = _WeatherApi()
+        ..result = const AreaWeather(
+          available: true,
+          stale: false,
+          temperature: 28,
+          code: 3,
+        );
+      await tester.pumpWidget(_card(api, compact: true));
+      await tester.pumpAndSettle();
+      expect(find.text('Open-Meteo · CC BY 4.0'), findsOneWidget);
+      expect(find.textContaining('Tham khảo điều kiện thực tế'), findsNothing);
+      await tester.tap(find.text('28°C · Nhiều mây'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Tham khảo điều kiện thực tế'),
+        findsOneWidget,
+      );
+      for (final report in [
+        _hot,
+        const AreaWeather(
+          available: true,
+          stale: false,
+          temperature: 28,
+          code: 3,
+          wind: 45,
+        ),
+        const AreaWeather(
+          available: true,
+          stale: false,
+          temperature: 28,
+          code: 97,
+          rain: 5,
+        ),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        api.result = report;
+        await tester.pumpWidget(_card(api, compact: true));
+        await tester.pumpAndSettle();
+        expect(find.text(report.advice), findsOneWidget);
+      }
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
   testWidgets(
     'weather shows real values, practical advisory, attribution and stale label',
     (tester) async {
