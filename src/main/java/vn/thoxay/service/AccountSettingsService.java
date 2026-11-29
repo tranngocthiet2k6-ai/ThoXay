@@ -25,6 +25,7 @@ public class AccountSettingsService {
     private final vn.thoxay.repository.DeviceTokenRepository devices;
     private final BCryptPasswordEncoder encoder;
     private final JwtUtil jwt;
+    private final vn.thoxay.auth.PhoneVerificationService phones;
     private final jakarta.persistence.EntityManager em;
     private User locked() {
         User user = current.get();
@@ -54,6 +55,8 @@ public class AccountSettingsService {
         User user = locked(); confirm(user, request.currentPassword());
         if (request.phoneNumber().equals(user.getPhoneNumber())) return session(user);
         if (users.existsByPhoneNumber(request.phoneNumber())) throw new ApiException(HttpStatus.CONFLICT, "Số điện thoại đã được đăng ký");
+        phones.consume(request.verificationId(),request.phoneNumber(),"CHANGE_PHONE",user.getId());
+        user.setPhoneVerified(true);
         user.setPhoneNumber(request.phoneNumber()); user.setSecurityVersion(user.getSecurityVersion() + 1);
         devices.deleteByUserId(user.getId());
         return session(user);

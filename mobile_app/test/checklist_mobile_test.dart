@@ -35,6 +35,7 @@ class _ChecklistApi extends WalletApi {
   int logins = 0;
   @override
   AuthSession get session => AuthSession(
+    phoneVerified: true,
     token: 'test',
     userId: role == 'ROLE_WORKER' ? 3 : 2,
     fullName: 'Trần Minh An',
@@ -252,7 +253,7 @@ void main() {
   }
 
   testWidgets(
-    'password help is honest and never submits credentials or fakes a reset',
+    'password recovery opens a form without submitting login credentials',
     (tester) async {
       final api = _ChecklistApi('ROLE_WORKER');
       await tester.pumpWidget(MaterialApp(home: LoginScreen(api: api)));
@@ -261,10 +262,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Quên mật khẩu?'));
       await tester.pumpAndSettle();
-      expect(
-        find.textContaining('chưa hỗ trợ đặt lại mật khẩu tự động'),
-        findsOneWidget,
-      );
+      expect(find.text('Khôi phục mật khẩu'), findsOneWidget);
+      expect(find.text('Nhận OTP & đặt lại mật khẩu'), findsOneWidget);
       expect(api.logins, 0);
       await tester.pumpWidget(const SizedBox());
       api.dispose();

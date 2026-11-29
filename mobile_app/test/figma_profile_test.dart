@@ -54,10 +54,7 @@ void main() {
           Navigator.of(tester.element(find.byType(ProfileScreen))).canPop(),
           isFalse,
         );
-        expect(
-          find.byTooltip('Uy tín'),
-          findsOneWidget,
-        );
+        expect(find.byTooltip('Uy tín'), findsOneWidget);
         await tester.pumpWidget(const SizedBox());
         api.dispose();
       },

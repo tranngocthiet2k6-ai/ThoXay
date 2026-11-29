@@ -19,7 +19,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest @AutoConfigureMockMvc @Transactional
+@org.springframework.context.annotation.Import(PhoneVerificationFixtures.class)
 class AccountSettingsApiTest {
+    @Autowired vn.thoxay.auth.PhoneVerificationService phones;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UserRepository users;
@@ -58,14 +60,15 @@ class AccountSettingsApiTest {
     }
     @Test void phoneChangeRequiresPasswordAndProvidesFreshSession() throws Exception {
         putSettings("phone", Map.of("currentPassword", "wrong", "phoneNumber", "0977771234")).andExpect(status().isBadRequest());
-        var response = putSettings("phone", Map.of("currentPassword", "Oldpass123", "phoneNumber", "0977771234"))
+        var proof=PhoneVerificationFixtures.proof(phones,"0977771234","CHANGE_PHONE",user.getId());
+        var response = putSettings("phone", Map.of("currentPassword", "Oldpass123", "phoneNumber", "0977771234","verificationId",proof))
             .andExpect(status().isOk()).andExpect(jsonPath("$.phoneNumber").value("0977771234")).andReturn();
         String fresh = json.readTree(response.getResponse().getContentAsString()).get("token").asText();
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/users/me").header("Authorization", "Bearer " + fresh)).andExpect(status().isOk());
     }
     @Test void duplicateOrInvalidPhoneCannotBeSaved() throws Exception {
-        User other = new User(); other.setPhoneNumber("0977771234"); other.setPassword("hash"); other.setFullName("Khác"); other.setRole(Role.ROLE_WORKER); users.saveAndFlush(other);
+        User other = new User(); other.setPhoneVerified(true); other.setPhoneNumber("0977771234"); other.setPassword("hash"); other.setFullName("Khác"); other.setRole(Role.ROLE_WORKER); users.saveAndFlush(other);
         putSettings("phone", Map.of("currentPassword", "Oldpass123", "phoneNumber", "0977771234")).andExpect(status().isConflict());
         putSettings("phone", Map.of("currentPassword", "Oldpass123", "phoneNumber", "abc")).andExpect(status().isBadRequest());
         assertThat(user.getPhoneNumber()).isEqualTo("0988881234");

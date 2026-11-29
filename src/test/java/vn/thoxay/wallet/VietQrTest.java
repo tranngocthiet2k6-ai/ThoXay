@@ -99,6 +99,6 @@ class VietQrTest {
  void configure(long version,boolean enabled)throws Exception{mvc.perform(put("/api/admin/wallet/bank-settings").header("Authorization",token(admin)).contentType("application/json").content(json.writeValueAsString(setupBody(version,enabled)))).andExpect(status().isOk());}
  org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder create(String clientId)throws Exception{return post("/api/wallet/deposits").header("Authorization",token(worker)).contentType("application/json").content(json.writeValueAsString(Map.of("amount",100000,"clientRequestId",clientId)));}
  long deposit(String clientId)throws Exception{var r=mvc.perform(create(clientId)).andExpect(status().isOk()).andReturn();return json.readTree(r.getResponse().getContentAsString()).get("requestId").asLong();}
- User person(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
+ User person(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
  String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
 }

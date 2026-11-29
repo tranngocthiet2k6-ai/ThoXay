@@ -25,6 +25,7 @@ class _UiApi extends WalletApi {
   bool logoutCalled = false;
   @override
   AuthSession? get session => AuthSession(
+    phoneVerified: true,
     token: 'qa',
     userId: 3,
     fullName: 'Trần Minh An',

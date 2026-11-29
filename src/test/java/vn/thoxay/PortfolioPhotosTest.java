@@ -54,6 +54,6 @@ class PortfolioPhotosTest {
  }
  String upload(User user)throws Exception{var r=mvc.perform(multipart("/api/users/me/portfolio").file(file()).param("caption","Xây tô QA").header("Authorization",token(user))).andExpect(status().isOk()).andReturn();return json.readTree(r.getResponse().getContentAsString()).get("id").asText();}
  MockMultipartFile file()throws Exception{var image=new BufferedImage(2000,1000,BufferedImage.TYPE_INT_RGB);var g=image.createGraphics();g.setColor(Color.BLUE);g.fillRect(0,0,2000,1000);g.dispose();var out=new ByteArrayOutputStream();javax.imageio.ImageIO.write(image,"jpeg",out);out.write("QA-GPS-SECRET".getBytes(StandardCharsets.UTF_8));return new MockMultipartFile("photo","work.jpg","image/jpeg",out.toByteArray());}
- User create(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
+ User create(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
  String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
 }

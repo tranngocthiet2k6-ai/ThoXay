@@ -133,6 +133,6 @@ class ScheduleCommitmentTest {
         return new HashMap<>(Map.of("title",job.getTitle(),"description","Lịch mới","jobType",job.getJobType(),"salaryPerDay",300000,
             "address",job.getAddress(),"latitude",10.0,"longitude",106.0,"requiredWorkers",3,"startsOn",job.getStartsOn(),"endsOn",job.getEndsOn()));
     }
-    User user(String phone,Role role) { var u=new User();u.setPhoneNumber(phone);u.setFullName("QA "+role);u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u); }
+    User user(String phone,Role role) { var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setFullName("QA "+role);u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u); }
     String token(User u) { return "Bearer "+jwt.generateToken(u.getPhoneNumber()); }
 }

@@ -98,6 +98,7 @@ void main() {
   for (final role in ['ROLE_WORKER', 'ROLE_CONTRACTOR']) {
     testWidgets('restored $role opens its home after startup', (tester) async {
       final saved = AuthSession(
+        phoneVerified: true,
         token: 'test-token',
         userId: 3,
         fullName: 'Người dùng',

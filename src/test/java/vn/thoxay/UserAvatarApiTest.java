@@ -29,7 +29,7 @@ class UserAvatarApiTest {
     User worker, other;
     @BeforeEach void setup() { worker = user("0977000011", Role.ROLE_WORKER); other = user("0977000012", Role.ROLE_CONTRACTOR); }
     User user(String phone, Role role) {
-        User u = new User(); u.setPhoneNumber(phone); u.setFullName("Avatar QA"); u.setPassword("hash"); u.setRole(role);
+        User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Avatar QA"); u.setPassword("hash"); u.setRole(role);
         u.setCccdFrontImage("https://example.com/front.jpg"); u.setCccdBackImage("https://example.com/back.jpg"); u.setVerified(true);
         return users.saveAndFlush(u);
     }

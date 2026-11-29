@@ -133,5 +133,5 @@ class NotificationApiTest {
             .content("{\"token\":\"" + token + "\"}")).andExpect(status().isNoContent());
     }
     private String token(User user) { return "Bearer " + jwt.generateToken(user.getPhoneNumber()); }
-    private User person(String phone, Role role) { User u = new User(); u.setPhoneNumber(phone); u.setRole(role); u.setFullName("Notification test"); u.setPassword("hash"); return users.saveAndFlush(u); }
+    private User person(String phone, Role role) { User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setRole(role); u.setFullName("Notification test"); u.setPassword("hash"); return users.saveAndFlush(u); }
 }

@@ -13,6 +13,7 @@ class CrewApi extends ApiService {
   bool applied = false;
   @override
   AuthSession? get session => AuthSession(
+    phoneVerified: true,
     token: 'qa',
     userId: leader ? 1 : 2,
     fullName: 'QA',

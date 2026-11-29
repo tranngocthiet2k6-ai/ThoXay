@@ -61,7 +61,7 @@ class SettlementLifecycleTest {
  void pay(JobApplication app,int status)throws Exception{mvc.perform(post("/api/wallet/job-payments").header("Authorization",token(owner)).contentType("application/json")
   .content(json.writeValueAsString(Map.of("applicationId",app.getId(),"workDays",1,"tip",0,"bonus",0)))).andExpect(status().is(status));}
  JobApplication application(User worker){var app=new JobApplication();app.setJob(job);app.setWorker(worker);app.setStatus(ApplicationStatus.ACCEPTED);return applications.saveAndFlush(app);}
- User user(String phone,Role role){var user=new User();user.setPhoneNumber(phone);user.setPassword("hash");user.setFullName("QA");user.setRole(role);return users.saveAndFlush(user);}
+ User user(String phone,Role role){var user = new User(); user.setPhoneVerified(true);user.setPhoneNumber(phone);user.setPassword("hash");user.setFullName("QA");user.setRole(role);return users.saveAndFlush(user);}
  User savedFirst(){return users.findById(first.getId()).orElseThrow();}
  String token(User user){return "Bearer "+jwt.generateToken(user.getPhoneNumber());}
 }

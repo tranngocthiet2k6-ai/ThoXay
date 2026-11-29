@@ -11,7 +11,9 @@ import 'package:tho_xay_mobile/widgets/auth_forms.dart';
 import 'package:tho_xay_mobile/widgets/auth_shell.dart';
 import 'package:tho_xay_mobile/widgets/brand_logo.dart';
 
-class _AuthApi extends ApiService {
+import 'support/fake_phone_verification.dart';
+
+class _AuthApi extends ApiService with FakePhoneVerification {
   final logins = <({String phone, String password})>[];
   final registrations =
       <({String name, String phone, String password, String role})>[];
@@ -254,6 +256,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tạo tài khoản'));
       await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(api.registrations, isEmpty);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Mã OTP'),
+        '123456',
+      );
+      await tester.tap(find.text('Xác minh'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(tab('Đăng nhập'));
       await tester.pump(const Duration(milliseconds: 300));
       expect(tester.widget<AuthTabs>(find.byType(AuthTabs)).selected, 1);

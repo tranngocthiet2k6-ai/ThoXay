@@ -28,6 +28,7 @@ class DesignChatApi extends FakeChatApi {
       : loggedOut
       ? null
       : AuthSession(
+          phoneVerified: true,
           token: 'contractor',
           userId: 2,
           fullName: 'Chủ thầu',

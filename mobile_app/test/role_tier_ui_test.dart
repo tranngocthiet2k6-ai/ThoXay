@@ -69,6 +69,7 @@ class RoleTierApi extends SettingsApi {
   int changes = 0;
   @override
   AuthSession get session => AuthSession(
+    phoneVerified: true,
     token: 'mode-$activeRole',
     userId: 3,
     fullName: 'Nguyễn Văn An',

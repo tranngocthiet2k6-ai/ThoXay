@@ -111,5 +111,5 @@ class ApplicationCancellationApiTest {
     private int cancel(User actor) throws Exception { return mvc.perform(put(path()).header("Authorization",token(actor)).contentType("application/json").content("{\"reason\":\"Không thể tiếp tục\"}")).andReturn().getResponse().getStatus(); }
     private String path() { return "/api/applications/"+application.getId()+"/cancel"; }
     private String token(User u) { return "Bearer "+jwt.generateToken(u.getPhoneNumber()); }
-    private User user(String phone,Role role) { User u=new User(); u.setPhoneNumber(phone); u.setFullName("Thợ thử nghiệm"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
+    private User user(String phone,Role role) { User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Thợ thử nghiệm"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
 }

@@ -105,7 +105,7 @@ class JobStaffingUpdateTest {
         return body;
     }
     private User user(String phone,Role role) {
-        var u = new User(); u.setPhoneNumber(phone); u.setFullName("Staffing QA"); u.setPassword("hash"); u.setRole(role);
+        var u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Staffing QA"); u.setPassword("hash"); u.setRole(role);
         return users.saveAndFlush(u);
     }
     private String token(User u) { return "Bearer " + jwt.generateToken(u.getPhoneNumber()); }

@@ -23,6 +23,44 @@ Vercel cần `API_BASE_URL` là origin HTTPS của Backend, không có `/api` �
 
 ## Khởi chạy nhanh trên PowerShell
 
+### Xác minh điện thoại bằng Firebase Authentication
+
+Đăng ký, quên mật khẩu và đổi số yêu cầu OTP Firebase; backend xác minh ID token
+bằng Firebase Admin, kiểm tra đúng số, nhà cung cấp `phone`, thời điểm đăng nhập
+và trạng thái thu hồi. Bằng chứng xác minh chỉ dùng một lần, đúng mục đích và
+tài khoản. JWT của ứng dụng vẫn do backend cấp. OTP điện thoại độc lập với duyệt CCCD.
+Tài khoản cũ có `phone_verified=false` phải xác minh trước khi đăng việc hoặc
+ứng tuyển mới; các luồng chấm công và thanh toán đang có vẫn sử dụng được.
+
+1. Trong Firebase Console, bật Authentication → Sign-in method → Phone;
+   cấu hình vùng gửi SMS Việt Nam, hạn mức và giám sát chi phí. Bật các biện
+   pháp chống lạm dụng được Firebase hỗ trợ cho nền tảng triển khai.
+2. Backend: đặt `FIREBASE_AUTH_ENABLED=true`, `FIREBASE_AUTH_PROJECT_ID` và
+   `GOOGLE_APPLICATION_CREDENTIALS` trỏ đến service account có quyền Firebase
+   Authentication. Lưu khóa riêng ngoài repository, chỉ trên máy chủ.
+   Flyway tự áp dụng V33; nâng cấp thủ công dùng
+   `migrations/033_phone_verification_and_auth_limits.sql` (chạy lại an toàn).
+3. Web: thêm domain thực vào Authorized domains. Đặt đủ năm biến công khai
+   `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`,
+   `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_AUTH_DOMAIN` trong môi trường build.
+   `scripts/build-vercel.mjs` và `scripts/start-local.ps1` chuyển chúng thành
+   `--dart-define`. Khi tự chạy Flutter, truyền đủ năm define tương ứng.
+   Web dùng reCAPTCHA của Firebase; kiểm tra trên domain đã được cho phép.
+4. Android: đăng ký package `vn.thoxay.tho_xay_mobile`, thêm SHA-1/SHA-256 của
+   đúng khóa ký APK, đặt `google-services.json` tại `mobile_app/android/app/`.
+   CI nhận cấu hình qua secret `FIREBASE_ANDROID_CONFIG_BASE64` hiện có.
+   iOS cần Firebase app cùng bundle ID, GoogleService-Info.plist và cấu hình
+   APNs/reCAPTCHA theo hướng dẫn Firebase. Kiểm tra SMS trên thiết bị thật.
+
+Giới hạn ứng dụng được lưu trong database: gửi lại sau 60 giây, tối đa 3 phiên
+xác minh/số/giờ, 20/IP/giờ và mặc định 100 toàn hệ thống/giờ
+(`PHONE_VERIFICATION_MAX_STARTS_PER_HOUR`). Đăng nhập giới hạn 10 lần/số/15 phút
+và 50/IP/15 phút. Đây là hạn mức API ứng dụng; SMS đi trực tiếp qua SDK Firebase,
+vì vậy vẫn phải cấu hình hạn mức/chống lạm dụng phía Firebase. Không có OTP giả
+hoặc đường bỏ qua xác minh trong bản chạy thật. Thiếu cấu hình trả lỗi rõ ràng.
+Kiểm thử tự động dùng bộ xác minh giả trong test, không gửi SMS hoặc tính phí.
+Tham khảo [Firebase Phone Auth cho Flutter](https://firebase.google.com/docs/auth/flutter/phone-auth).
+
 Từ thư mục gốc của dự án:
 
 ```powershell

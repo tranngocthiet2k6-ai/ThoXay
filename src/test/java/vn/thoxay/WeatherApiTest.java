@@ -21,7 +21,7 @@ class WeatherApiTest {
  @Autowired UserRepository users;
  @Autowired JwtUtil jwt;
  @MockitoBean WeatherProvider provider;
- String token(){var user=new User();user.setPhoneNumber("0009888777666");user.setPassword("QA");user.setFullName("Weather QA");user.setRole(Role.ROLE_WORKER);users.saveAndFlush(user);return "Bearer "+jwt.generateToken(user.getPhoneNumber());}
+ String token(){var user = new User(); user.setPhoneVerified(true);user.setPhoneNumber("0009888777666");user.setPassword("QA");user.setFullName("Weather QA");user.setRole(Role.ROLE_WORKER);users.saveAndFlush(user);return "Bearer "+jwt.generateToken(user.getPhoneNumber());}
  @Test void requiresJwtAndValidatesCoordinatesBeforeCallingProvider() throws Exception {
   mvc.perform(get("/api/weather").param("latitude","10").param("longitude","106")).andExpect(status().isUnauthorized());
   var token=token();

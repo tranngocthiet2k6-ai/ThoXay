@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import 'app_snack_bar.dart';
 import 'bouncing_button.dart';
+import 'phone_verification_dialog.dart';
 
 Future<void> showAccountSecuritySheet(
   BuildContext context,
@@ -71,6 +72,14 @@ class _AccountSecuritySheetState extends State<AccountSecuritySheet> {
     });
     try {
       if (widget.phone) {
+        if (!await verifyPhoneNumber(
+          context,
+          widget.api,
+          _new.text.trim(),
+          'CHANGE_PHONE',
+        )) {
+          return;
+        }
         await widget.api.changePhone(_new.text.trim(), _old.text);
       } else {
         await widget.api.changePassword(_old.text, _new.text);
@@ -169,9 +178,10 @@ class _AccountSecuritySheetState extends State<AccountSecuritySheet> {
                     ),
                   ),
                   validator: (_) => widget.phone
-                      ? (RegExp(r'^0[0-9]{9,14}$').hasMatch(_new.text.trim())
+                      ? (RegExp(r'^0[35789][0-9]{8}$')
+                                .hasMatch(_new.text.trim())
                             ? null
-                            : 'Số điện thoại gồm 10–15 chữ số, bắt đầu bằng 0')
+                            : 'Nhập số di động Việt Nam gồm 10 chữ số')
                       : (_strong
                             ? (_new.text == _old.text
                                   ? 'Mật khẩu mới phải khác mật khẩu hiện tại'

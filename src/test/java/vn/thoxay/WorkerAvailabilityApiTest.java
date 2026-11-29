@@ -43,5 +43,5 @@ class WorkerAvailabilityApiTest {
     }
     private org.springframework.test.web.servlet.ResultActions set(boolean value) throws Exception { return mvc.perform(put("/api/users/me/availability").header("Authorization",token(worker)).contentType("application/json").content("{\"available\":"+value+"}")); }
     private String token(User u) {return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
-    private User user(String phone,Role role){ User u=new User();u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("Test");u.setRole(role);return users.saveAndFlush(u); }
+    private User user(String phone,Role role){ User u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("Test");u.setRole(role);return users.saveAndFlush(u); }
 }

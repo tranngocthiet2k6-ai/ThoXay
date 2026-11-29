@@ -120,7 +120,7 @@ class AdminWebTest {
             .andExpect(content().string(containsString("/admin/jobs/"+job.getId()+"/commitments")));
     }
     private User user(String phone, Role role) {
-        User u = new User(); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Tài khoản quản trị thử");
+        User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Tài khoản quản trị thử");
         u.setRole(role); return users.saveAndFlush(u);
     }
 }

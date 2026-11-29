@@ -45,6 +45,6 @@ class FavoritesTest {
   mvc.perform(put("/api/users/me/saved/jobs/"+job.getId()).header("Authorization",token(worker))).andExpect(status().isOk());
   jobs.delete(job);jobs.flush();assertThat(savedJobs.countByOwnerId(worker.getId())).isZero();
  }
- User user(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA");u.setRole(role);return users.saveAndFlush(u);}
+ User user(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA");u.setRole(role);return users.saveAndFlush(u);}
  String token(User user){return "Bearer "+jwt.generateToken(user.getPhoneNumber());}
 }

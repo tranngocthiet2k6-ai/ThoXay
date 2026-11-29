@@ -21,6 +21,7 @@ import 'package:tho_xay_mobile/widgets/profile_settings.dart';
 
 import 'wallet_test.dart' show WalletApi;
 import 'worker_home_test.dart' show WorkerApi, FixedLocation;
+import 'support/fake_phone_verification.dart';
 
 class RadiusApi extends WorkerApi {
   double? searchedRadius;
@@ -37,7 +38,7 @@ class RadiusApi extends WorkerApi {
   }
 }
 
-class SettingsApi extends WalletApi {
+class SettingsApi extends WalletApi with FakePhoneVerification {
   bool jobs = true, chat = true, failPush = false, failLoad = false;
   int logoutCount = 0, passwordCount = 0, phoneCount = 0;
   String? oldPassword, newPassword, newPhone;
@@ -45,6 +46,7 @@ class SettingsApi extends WalletApi {
   String? passwordError;
   @override
   AuthSession get session => AuthSession(
+    phoneVerified: true,
     token: 'qa',
     userId: 3,
     fullName: 'Nguyễn Văn An',
@@ -509,6 +511,12 @@ void main() {
       expect(api.phoneCount, 0);
       await tester.enterText(fields.at(1), '0988881234');
       await tapText(tester, 'Lưu thay đổi');
+      expect(api.phoneCount, 0);
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Mã OTP'),
+        '123456',
+      );
+      await tapText(tester, 'Xác minh');
       expect(api.newPhone, '0988881234');
       expect(api.oldPassword, 'Oldpass123');
       await tester.pumpWidget(const SizedBox());

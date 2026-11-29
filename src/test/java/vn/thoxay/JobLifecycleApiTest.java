@@ -199,7 +199,7 @@ class JobLifecycleApiTest {
     }
     private String token(User user) { return "Bearer " + jwt.generateToken(user.getPhoneNumber()); }
     private User user(String phone, Role role) {
-        User user = new User(); user.setPhoneNumber(phone); user.setPassword("hash");
+        User user = new User(); user.setPhoneVerified(true); user.setPhoneNumber(phone); user.setPassword("hash");
         user.setFullName("Tài khoản kiểm thử"); user.setRole(role); return users.saveAndFlush(user);
     }
 }

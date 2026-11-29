@@ -11,9 +11,13 @@ import vn.thoxay.service.AccountSettingsService;
 public class AccountSettingsController {
     private final AccountSettingsService settings;
     public record PasswordRequest(@NotBlank @Size(max=72) String currentPassword,
-        @NotBlank @Size(min=8,max=72) String newPassword) { }
+        @NotBlank @Size(min=8,max=72) String newPassword) {
+        @Override public String toString(){return "PasswordChange[redacted]";}
+    }
     public record PhoneRequest(@NotBlank @Pattern(regexp="0[0-9]{9,14}") String phoneNumber,
-        @NotBlank @Size(max=72) String currentPassword) { }
+        @NotBlank @Size(max=72) String currentPassword,java.util.UUID verificationId) {
+        @Override public String toString(){return "PhoneChange[redacted]";}
+    }
     public record PushPreferences(@NotNull Boolean jobPushEnabled, @NotNull Boolean chatPushEnabled) { }
     public record RoleRequest(@NotBlank @Pattern(regexp="ROLE_WORKER|ROLE_CONTRACTOR") String role) { }
     @PutMapping("/role") public AuthResponse role(@Valid @RequestBody RoleRequest request) { return settings.role(request); }

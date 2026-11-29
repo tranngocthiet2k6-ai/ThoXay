@@ -64,5 +64,5 @@ class ReputationApiTest {
         mvc.perform(get("/api/workers/leaderboard")).andExpect(status().isUnauthorized());
     }
     private String token(User u) { return "Bearer " + jwt.generateToken(u.getPhoneNumber()); }
-    private User user(String phone, Role role) { User u=new User(); u.setPhoneNumber(phone); u.setFullName("Thợ thử nghiệm"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
+    private User user(String phone, Role role) { User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Thợ thử nghiệm"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
 }

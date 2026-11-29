@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   id BIGSERIAL PRIMARY KEY,
   is_available BOOLEAN NOT NULL DEFAULT TRUE,
   phone_number VARCHAR(15) UNIQUE NOT NULL,
+  phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
   password VARCHAR(255) NOT NULL,
   security_version BIGINT NOT NULL DEFAULT 0,
   job_push_enabled BOOLEAN NOT NULL DEFAULT TRUE,
@@ -333,4 +334,14 @@ CREATE TABLE IF NOT EXISTS user_avatars (
   user_id BIGINT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
   content BYTEA NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS auth_rate_buckets (
+ id VARCHAR(80) PRIMARY KEY, window_start TIMESTAMPTZ NOT NULL, attempts INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS phone_verifications (
+ id UUID PRIMARY KEY,phone_number VARCHAR(15) NOT NULL,purpose VARCHAR(30) NOT NULL,
+ user_id BIGINT,created_at TIMESTAMPTZ NOT NULL,firebase_uid VARCHAR(128),token_hash VARCHAR(64) UNIQUE,expires_at TIMESTAMPTZ NOT NULL,
+ attempts INTEGER NOT NULL DEFAULT 0,verified_at TIMESTAMPTZ,consumed_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_phone_verifications_expiry ON phone_verifications(expires_at);
 COMMIT;

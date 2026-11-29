@@ -66,5 +66,5 @@ class ExtendedProfileApiTest {
     private Map<String,Object> body() { var value = new HashMap<String,Object>(); value.put("fullName", "Tên gốc"); value.put("dateOfBirth", null); value.put("experienceYears", 5);
         value.put("experienceSummary", "Xây nhà phố"); value.put("skills", List.of("Xây")); value.put("projectImages", List.of()); return value; }
     private String token(User u) { return "Bearer " + jwt.generateToken(u.getPhoneNumber()); }
-    private User user(String phone, Role role) { User u = new User(); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Tên gốc"); u.setRole(role); return users.saveAndFlush(u); }
+    private User user(String phone, Role role) { User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Tên gốc"); u.setRole(role); return users.saveAndFlush(u); }
 }

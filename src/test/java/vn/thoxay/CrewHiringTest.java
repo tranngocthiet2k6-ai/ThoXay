@@ -77,6 +77,6 @@ class CrewHiringTest {
  String applyBody()throws Exception{return json.writeValueAsString(Map.of("jobId",job.getId(),"acceptedTerms",true,"termsVersion",1));}
  String decisionBody(){return "{\"status\":\"ACCEPTED\",\"acceptedTerms\":true,\"termsVersion\":1,\"acceptCounterOffer\":false}";}
  org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder decide(long id){return put("/api/crew-applications/"+id+"/status").header("Authorization",token(owner)).contentType("application/json").content(decisionBody());}
- User user(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA "+phone);u.setRole(role);return users.saveAndFlush(u);}
+ User user(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA "+phone);u.setRole(role);return users.saveAndFlush(u);}
  String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
 }

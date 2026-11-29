@@ -213,6 +213,6 @@ class AttendanceTest {
  org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder uploadRequest(String caption)throws Exception{var out=new ByteArrayOutputStream();javax.imageio.ImageIO.write(new BufferedImage(320,240,BufferedImage.TYPE_INT_RGB),"png",out);return multipart("/api/applications/"+app.getId()+"/work-logs").file(new MockMultipartFile("photo","qa.png","image/png",out.toByteArray())).file(new MockMultipartFile("detailPhoto","detail.png","image/png",png(0x336699))).param("day",record().getWorkDay().toString()).param("caption",caption).header("Authorization",token(worker));}
  void review(long id,boolean approved,String feedback)throws Exception{mvc.perform(put("/api/work-logs/"+id+"/review").header("Authorization",token(owner)).contentType("application/json").content(json.writeValueAsString(Map.of("approved",approved,"feedback",feedback,"version",logs.findById(id).orElseThrow().getVersion())))).andExpect(status().isOk());}
  Map<String,Object> gps(){return Map.of("latitude",10,"longitude",106,"accuracyMeters",10);}
- User user(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
+ User user(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
  String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
 }

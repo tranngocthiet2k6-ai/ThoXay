@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { apiOrigin } from './build-vercel.mjs';
+import { apiOrigin, firebaseDefines } from './build-vercel.mjs';
+
+test('Firebase Web settings are forwarded together and partial configuration fails', () => {
+  assert.deepEqual(firebaseDefines({}), []);
+  assert.throws(() => firebaseDefines({ FIREBASE_PROJECT_ID: 'qa' }));
+  const keys = ['FIREBASE_API_KEY', 'FIREBASE_APP_ID', 'FIREBASE_PROJECT_ID', 'FIREBASE_MESSAGING_SENDER_ID', 'FIREBASE_AUTH_DOMAIN'];
+  const env = Object.fromEntries(keys.map(key => [key, 'qa-value']));
+  assert.deepEqual(firebaseDefines(env), keys.map(key => `--dart-define=${key}=qa-value`));
+});
 
 test('public Backend origin is normalized without adding /api', () => {
   assert.equal(apiOrigin('https://tho-xay-api.onrender.com/'), 'https://tho-xay-api.onrender.com');

@@ -97,5 +97,5 @@ class KycPhotosApiTest {
         return new MockMultipartFile(face, "../../untrusted.png", "text/plain", out.toByteArray());
     }
     private String token(User u) { return "Bearer " + jwt.generateToken(u.getPhoneNumber()); }
-    private User create(String phone, Role role) { var u = new User(); u.setPhoneNumber(phone); u.setFullName("Test"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
+    private User create(String phone, Role role) { var u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Test"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
 }

@@ -87,6 +87,6 @@ class IncidentTest {
  long report(User reporter,String type,String key)throws Exception{var r=mvc.perform(post("/api/jobs/"+job.getId()+"/incidents").header("Authorization",token(reporter)).contentType("application/json").content(body(type,key,"Cần Admin hỗ trợ QA"))).andExpect(status().isOk()).andReturn();return json.readTree(r.getResponse().getContentAsString()).get("incident").get("id").asLong();}
  String body(String type,String key,String description)throws Exception{return json.writeValueAsString(Map.of("type",type,"description",description,"clientRequestId",key));}
  void update(long id,String status,String note,long version,int expected)throws Exception{mvc.perform(put("/api/admin/incidents/"+id).header("Authorization",token(admin)).contentType("application/json").content(json.writeValueAsString(Map.of("status",status,"note",note,"version",version)))).andExpect(status().is(expected));}
- User person(String phone,Role role){var u=new User();u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
+ User person(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setFullName("QA");u.setPassword("hash");u.setRole(role);return users.saveAndFlush(u);}
  String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
 }

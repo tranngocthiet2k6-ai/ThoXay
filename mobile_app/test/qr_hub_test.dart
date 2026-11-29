@@ -34,6 +34,7 @@ class QrApi extends AttendanceApi {
   int? saved;
   @override
   AuthSession get session => AuthSession(
+    phoneVerified: true,
     token: 'test-only',
     userId: contractor ? 2 : 3,
     fullName: 'QA',

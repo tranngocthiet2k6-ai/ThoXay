@@ -12,6 +12,7 @@ import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'qr_hub_screen.dart';
 import '../widgets/figma_design.dart';
+import '../widgets/phone_verification_notice.dart';
 
 /// One route, one AppBar, one NavigationBar. Tab state survives tab changes.
 class MainShell extends StatefulWidget {
@@ -99,40 +100,43 @@ class _MainShellState extends State<MainShell> {
             ),
           ],
         ),
-        body: IndexedStack(
-          index: widget.worker ? (_index < 2 ? 0 : _index - 1) : _index,
-          children: widget.worker
-              ? [
-                  TickerMode(
-                    enabled: _index < 2,
-                    child: WorkerHomeContent(
-                      api: widget.api,
-                      location: widget.location,
-                      tab: _workerTab,
-                      onTabChanged: _select,
+        body: PhoneVerificationNotice(
+          api: widget.api,
+          child: IndexedStack(
+            index: widget.worker ? (_index < 2 ? 0 : _index - 1) : _index,
+            children: widget.worker
+                ? [
+                    TickerMode(
+                      enabled: _index < 2,
+                      child: WorkerHomeContent(
+                        api: widget.api,
+                        location: widget.location,
+                        tab: _workerTab,
+                        onTabChanged: _select,
+                      ),
                     ),
-                  ),
-                  qr,
-                  wallet,
-                  profile,
-                ]
-              : [
-                  TickerMode(
-                    enabled: _index == 0,
-                    child: ContractorHomeContent(api: widget.api),
-                  ),
-                  _tab(
-                    1,
-                    () => ContractorTeamScreen(
-                      key: ValueKey('team-$_teamRevision'),
-                      api: widget.api,
-                      onDiscover: () => _select(0),
+                    qr,
+                    wallet,
+                    profile,
+                  ]
+                : [
+                    TickerMode(
+                      enabled: _index == 0,
+                      child: ContractorHomeContent(api: widget.api),
                     ),
-                  ),
-                  qr,
-                  wallet,
-                  profile,
-                ],
+                    _tab(
+                      1,
+                      () => ContractorTeamScreen(
+                        key: ValueKey('team-$_teamRevision'),
+                        api: widget.api,
+                        onDiscover: () => _select(0),
+                      ),
+                    ),
+                    qr,
+                    wallet,
+                    profile,
+                  ],
+          ),
         ),
         bottomNavigationBar: HomeNavigation(
           api: widget.api,

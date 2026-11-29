@@ -31,6 +31,7 @@ class DiscoveryApi extends ApiService {
   Map<String, dynamic>? updated;
   @override
   AuthSession? get session => AuthSession(
+    phoneVerified: true,
     token: 'qa',
     userId: 3,
     fullName: 'QA',

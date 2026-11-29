@@ -7,6 +7,7 @@ import 'bouncing_button.dart';
 import 'figma_components.dart';
 import 'figma_design.dart';
 import 'modern_controls.dart';
+import 'phone_verification_dialog.dart';
 
 /// Auth drafts are held only for the lifetime of the shared authentication page.
 class LoginFormDraft {
@@ -139,21 +140,7 @@ class _LoginFormState extends State<LoginForm> {
             child: TextButton(
               onPressed: _busy
                   ? null
-                  : () => showDialog<void>(
-                      context: context,
-                      builder: (context) => AlertDialog(
-                        title: const Text('Hỗ trợ lấy lại quyền truy cập'),
-                        content: const Text(
-                          'Ứng dụng chưa hỗ trợ đặt lại mật khẩu tự động. Hãy liên hệ quản trị viên đã cấp hoặc hỗ trợ tài khoản để được xác minh danh tính. Không gửi mật khẩu hay mã OTP cho người khác.',
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(context),
-                            child: const Text('Đã hiểu'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  : () => showPasswordRecovery(context, widget.api),
               child: const Text('Quên mật khẩu?'),
             ),
           ),
@@ -227,6 +214,14 @@ class _RegisterFormState extends State<RegisterForm> {
     });
     widget.onBusyChanged(true);
     try {
+      if (!await verifyPhoneNumber(
+        context,
+        widget.api,
+        _phone.text.trim(),
+        'REGISTER',
+      )) {
+        return;
+      }
       await widget.api.register(
         fullName: _name.text.trim(),
         phoneNumber: _phone.text.trim(),
@@ -272,7 +267,7 @@ class _RegisterFormState extends State<RegisterForm> {
             TextFormField(
               controller: _phone,
               enabled: !_busy,
-              maxLength: 15,
+              maxLength: 10,
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               decoration: const InputDecoration(
@@ -280,7 +275,7 @@ class _RegisterFormState extends State<RegisterForm> {
                 prefixIcon: Icon(Icons.phone_outlined),
               ),
               validator: (v) =>
-                  RegExp(r'^0[0-9]{9,14}$').hasMatch(v?.trim() ?? '')
+                  RegExp(r'^0[35789][0-9]{8}$').hasMatch(v?.trim() ?? '')
                   ? null
                   : 'Nhập số điện thoại hợp lệ',
             ),

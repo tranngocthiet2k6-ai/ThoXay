@@ -14,7 +14,7 @@ class RepositoryTest {
     @Autowired vn.thoxay.wallet.WalletEntryRepository entries;
 
     @Test void incomeDateProjectionKeepsVietnamCalendarDateInAnyJvmTimezone() {
-        User worker=new User();worker.setPhoneNumber("0009998877665");worker.setPassword("QA");worker.setFullName("Income timezone QA");worker.setRole(Role.ROLE_WORKER);users.saveAndFlush(worker);
+        User worker = new User(); worker.setPhoneVerified(true);worker.setPhoneNumber("0009998877665");worker.setPassword("QA");worker.setFullName("Income timezone QA");worker.setRole(Role.ROLE_WORKER);users.saveAndFlush(worker);
         var entry=new vn.thoxay.wallet.WalletEntry();entry.setUser(worker);entry.setKind("WORK_EARNING");entry.setAmount(600000);
         entry.setReference("qa-timezone-income");entry.setDescription("Timezone fixture");entry.setCreatedAt(java.time.Instant.parse("2026-01-04T17:00:00Z"));entries.saveAndFlush(entry);
         var rows=entries.daily(worker.getId(),java.time.Instant.parse("2026-01-04T17:00:00Z"),java.time.Instant.parse("2026-01-05T17:00:00Z"));
@@ -24,7 +24,7 @@ class RepositoryTest {
     }
 
     @Test void haversineIncludesNearbyOpenJobsOnly() {
-        User owner = new User();
+        User owner = new User(); owner.setPhoneVerified(true);
         owner.setPhoneNumber("0901234567"); owner.setPassword("hash");
         owner.setFullName("Chủ thầu"); owner.setRole(Role.ROLE_CONTRACTOR);
         users.save(owner);

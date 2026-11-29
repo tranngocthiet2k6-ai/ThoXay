@@ -32,6 +32,7 @@ class _NavigationApi extends WalletApi {
   AuthSession? get session => loggedOut
       ? null
       : AuthSession(
+          phoneVerified: true,
           token: 'test',
           userId: 3,
           fullName: 'Thợ Xây',

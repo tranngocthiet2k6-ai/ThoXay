@@ -42,6 +42,24 @@ class MigrationCompatibilityTest {
         }
         assertThat(migrations().validateWithResult().validationSuccessful).isTrue();
     }
+    @Test void phoneUpgradeKeepsLegacyUsersUnverifiedAndCanBeRepeated() throws Exception {
+        Flyway.configure().configuration(migrations().getConfiguration()).target("32").load().migrate();
+        try(var c=connect();var s=c.createStatement()) {
+            c.setSchema(schema);
+            s.executeUpdate("INSERT INTO users(phone_number,password,full_name,role) VALUES ('0901234999','qa-hash','Legacy','ROLE_WORKER')");
+        }
+        migrations().migrate();
+        try(var c=connect()) {
+            c.setSchema(schema);
+            for(int i=0;i<2;i++) ScriptUtils.executeSqlScript(c,new ClassPathResource("db/migration/V33__phone_verification_and_auth_limits.sql"));
+            try(var s=c.createStatement();var r=s.executeQuery("SELECT phone_verified,password FROM users")) {
+                assertThat(r.next()).isTrue();assertThat(r.getBoolean(1)).isFalse();assertThat(r.getString(2)).isEqualTo("qa-hash");
+            }
+            try(var s=c.createStatement();var r=s.executeQuery("SELECT COUNT(*) FROM auth_rate_buckets WHERE id='guard'")) {
+                assertThat(r.next()).isTrue();assertThat(r.getInt(1)).isEqualTo(1);
+            }
+        }
+    }
     @Test void checkoutUpgradePreservesExistingTimesAndCanBeRepeated() throws Exception {
         Flyway.configure().configuration(migrations().getConfiguration()).target("29").load().migrate();
         try(var c=connect();var s=c.createStatement()) {

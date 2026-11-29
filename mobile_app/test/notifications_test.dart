@@ -13,6 +13,7 @@ class InboxApi extends ApiService {
   int pages = 0;
   @override
   AuthSession? get session => AuthSession(
+    phoneVerified: true,
     token: 'test',
     userId: 3,
     fullName: 'A',

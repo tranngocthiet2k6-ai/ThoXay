@@ -18,7 +18,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @SpringBootTest @AutoConfigureMockMvc @Transactional
+@org.springframework.context.annotation.Import(PhoneVerificationFixtures.class)
 class KycApiTest {
+    @Autowired vn.thoxay.auth.PhoneVerificationService phones;
     @Autowired MockMvc mvc;
     @Autowired UserRepository users;
     @Autowired JwtUtil jwt;
@@ -97,7 +99,9 @@ class KycApiTest {
             ",\"cccdFrontImage\":\"https://example.com/front.jpg\",\"cccdBackImage\":\"https://example.com/back.jpg\""}) {
             String phone = nextPhone();
             String body = "{\"phoneNumber\":\"" + phone + "\",\"password\":\"password123\",\"fullName\":\"KYC registration\",\"role\":\"ROLE_CONTRACTOR\"" + faces + "}";
-            mvc.perform(post("/api/auth/register").contentType("application/json").content(body))
+            var request=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(body);
+            request.put("verificationId",PhoneVerificationFixtures.proof(phones,phone,"REGISTER",null).toString());
+            mvc.perform(post("/api/auth/register").contentType("application/json").content(request.toString()))
                 .andExpect(status().isCreated());
             assertThat(users.findByPhoneNumber(phone).orElseThrow().isVerified()).isFalse();
         }
@@ -112,7 +116,7 @@ class KycApiTest {
     private String token(User person) { return "Bearer " + jwt.generateToken(person.getPhoneNumber()); }
     private String nextPhone() { return "098" + phoneSequence++; }
     private User person(Role role) {
-        User person = new User(); person.setPhoneNumber(nextPhone()); person.setPassword("hash");
+        User person = new User(); person.setPhoneVerified(true); person.setPhoneNumber(nextPhone()); person.setPassword("hash");
         person.setFullName("KYC fixture"); person.setRole(role); return users.saveAndFlush(person);
     }
 }

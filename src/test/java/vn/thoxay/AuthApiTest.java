@@ -12,16 +12,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest @AutoConfigureMockMvc @Transactional
+@SpringBootTest @AutoConfigureMockMvc @Transactional @org.springframework.context.annotation.Import(PhoneVerificationFixtures.class)
 class AuthApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired UserRepository users;
+    @Autowired vn.thoxay.auth.PhoneVerificationService phones;
 
     @Test void registerLoginAndRejectDuplicatesAndAdminEscalation() throws Exception {
         String body = """
           {"phoneNumber":"0911111111","password":"password123","fullName":"Nguyễn Văn A","role":"ROLE_WORKER"}
           """;
+        var registration=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(body);
+        registration.put("verificationId",PhoneVerificationFixtures.proof(phones,"0911111111","REGISTER",null).toString());
+        body=registration.toString();
         var result = mvc.perform(post("/api/auth/register").contentType("application/json").content(body))
             .andExpect(status().isCreated()).andExpect(jsonPath("role").value("ROLE_WORKER"))
             .andExpect(jsonPath("password").doesNotExist()).andReturn();

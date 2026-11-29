@@ -26,7 +26,7 @@ class RoleSwitchRaceTest {
         clean(); owner=user("0977300011",Role.ROLE_CONTRACTOR); worker=user("0977300012",Role.ROLE_WORKER);
     }
     @AfterEach void clean() { notifications.deleteAllInBatch(); applications.deleteAllInBatch(); jobs.deleteAllInBatch(); users.deleteAllInBatch(); }
-    User user(String phone, Role role) { var u=new User(); u.setPhoneNumber(phone); u.setFullName("Race QA"); u.setPassword("hash"); u.setRole(role); u.setAvailable(true); return users.saveAndFlush(u); }
+    User user(String phone, Role role) { var u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Race QA"); u.setPassword("hash"); u.setRole(role); u.setAvailable(true); return users.saveAndFlush(u); }
     String token(User u) { return "Bearer "+jwt.generateToken(u.getPhoneNumber(),u.getSecurityVersion(),u.getId()); }
     int change(User user, String target) throws Exception { return mvc.perform(put("/api/users/me/settings/role").header("Authorization",token(user)).contentType("application/json").content("{\"role\":\""+target+"\"}")).andReturn().getResponse().getStatus(); }
     int[] race(Callable<Integer> first, Callable<Integer> second) throws Exception {

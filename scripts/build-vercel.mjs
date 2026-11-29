@@ -88,8 +88,16 @@ export async function build() {
   const options = { cwd: path.join(root, 'mobile_app') };
   run(flutter, ['config', '--no-analytics'], options);
   run(flutter, ['pub', 'get', '--enforce-lockfile'], options);
-  run(flutter, ['build', 'web', '--release', '--no-wasm-dry-run', `--dart-define=API_BASE_URL=${backend}`], options);
+  run(flutter, ['build', 'web', '--release', '--no-wasm-dry-run', `--dart-define=API_BASE_URL=${backend}`, ...firebaseDefines(process.env)], options);
   console.log('Vercel output ready: mobile_app/build/web');
+}
+
+export function firebaseDefines(env) {
+  const keys = ['FIREBASE_API_KEY', 'FIREBASE_APP_ID', 'FIREBASE_PROJECT_ID', 'FIREBASE_MESSAGING_SENDER_ID', 'FIREBASE_AUTH_DOMAIN'];
+  const values = keys.map(key => env[key]?.trim() || '');
+  if (values.every(value => !value)) return [];
+  if (values.some(value => !value)) throw new Error('Set all five FIREBASE_* Web settings to enable phone authentication.');
+  return keys.map((key, index) => `--dart-define=${key}=${values[index]}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

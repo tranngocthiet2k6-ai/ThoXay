@@ -27,6 +27,7 @@ import 'location_service.dart';
 import 'chat_connection.dart';
 import 'server_warmup.dart';
 import 'kyc_camera.dart';
+import 'firebase_phone_auth.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, [this.statusCode]);
@@ -37,6 +38,88 @@ class ApiException implements Exception {
 }
 
 class ApiService extends ChangeNotifier {
+  late final PhoneAuthClient _phoneAuth;
+  final _phoneProofs = <String, String>{};
+  Future<Map<String, dynamic>> startPhoneVerification(
+    String phone,
+    String purpose,
+  ) async {
+    final challenge = await _request(
+      'POST',
+      purpose == 'REGISTER' || purpose == 'RESET_PASSWORD'
+          ? '/api/auth/phone-verifications'
+          : '/api/users/me/phone-verifications',
+      body: {'phoneNumber': phone, 'purpose': purpose},
+      authenticated: purpose != 'REGISTER' && purpose != 'RESET_PASSWORD',
+    ) as Map<String, dynamic>;
+    await _phoneAuth.start(phone);
+    if (_phoneAuth.automaticallyVerified) {
+      await checkPhoneVerification(
+        challenge['verificationId'] as String,
+        '',
+        phone,
+        purpose,
+      );
+      challenge['automaticallyVerified'] = true;
+    }
+    return challenge;
+  }
+
+  Future<void> checkPhoneVerification(
+    String id,
+    String code,
+    String phone,
+    String purpose,
+  ) async {
+    final firebaseToken = await _phoneAuth.confirm(code);
+    await _request(
+      'POST',
+      purpose == 'REGISTER' || purpose == 'RESET_PASSWORD'
+          ? '/api/auth/phone-verifications/check'
+          : '/api/users/me/phone-verifications/check',
+      body: {'verificationId': id, 'firebaseIdToken': firebaseToken},
+      authenticated: purpose != 'REGISTER' && purpose != 'RESET_PASSWORD',
+    );
+    _phoneProofs['$purpose:$phone'] = id;
+  }
+
+  Future<void> cancelPhoneVerification() => _phoneAuth.cancel();
+
+  Future<void> resetPassword(String phone, String password) async {
+    await _request(
+      'POST',
+      '/api/auth/reset-password',
+      body: {
+        'phoneNumber': phone,
+        'newPassword': password,
+        'verificationId': _phoneProofs['RESET_PASSWORD:$phone'],
+      },
+      authenticated: false,
+    );
+    _phoneProofs.remove('RESET_PASSWORD:$phone');
+  }
+
+  Future<void> confirmCurrentPhone() async {
+    final previousToken = _session?.token;
+    if (previousToken == null) {
+      throw const ApiException('Hãy đăng nhập lại.', 401);
+    }
+    final phone = _session!.phoneNumber;
+    final result = await _request(
+      'POST',
+      '/api/users/me/verify-phone',
+      body: {'verificationId': _phoneProofs['VERIFY_PHONE:$phone']},
+    ) as Map<String, dynamic>;
+    final value = AuthSession.fromJson(result);
+    if (_session?.token != previousToken) return;
+    final prefs = await SharedPreferences.getInstance();
+    if (_session?.token != previousToken) return;
+    await prefs.setString(_storageKey, jsonEncode(value.toJson()));
+    _session = value;
+    _phoneProofs.remove('VERIFY_PHONE:$phone');
+    notifyListeners();
+  }
+
   Future<AreaWeather> weather(double latitude, double longitude) async {
     final data = await _request(
       'GET',
@@ -619,9 +702,15 @@ class ApiService extends ChangeNotifier {
           body: {'reason': reason},
         ) as Map<String, dynamic>,
       );
-  ApiService({http.Client? client, String? baseUrl, this.warmUpServer = false})
-    : _client = client ?? http.Client(),
-      baseUrl = (baseUrl ?? defaultBaseUrl).replaceFirst(RegExp(r'/+$'), '');
+  ApiService({
+    http.Client? client,
+    String? baseUrl,
+    PhoneAuthClient? phoneAuth,
+    this.warmUpServer = false,
+  }) : _client = client ?? http.Client(),
+       baseUrl = (baseUrl ?? defaultBaseUrl).replaceFirst(RegExp(r'/+$'), '') {
+    _phoneAuth = phoneAuth ?? FirebasePhoneAuthClient();
+  }
   static const defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'https://thoxay-api-52-62-110-176.sslip.io',
@@ -712,6 +801,7 @@ class ApiService extends ChangeNotifier {
       'role': role,
       'cccdFrontImage': cccdFrontImage,
       'cccdBackImage': cccdBackImage,
+      'verificationId': ?_phoneProofs['REGISTER:$phoneNumber'],
     });
   }
 
@@ -739,6 +829,7 @@ class ApiService extends ChangeNotifier {
     }
     try {
       _session = null;
+      _phoneProofs.clear();
       notifyListeners();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);
@@ -809,10 +900,12 @@ class ApiService extends ChangeNotifier {
   Future<TierGuide> tierGuide() async => TierGuide.fromJson(
     await _request('GET', '/api/reputation/tiers') as Map<String, dynamic>,
   );
-  Future<void> changePhone(String phone, String password) => _updateCredentials(
-    'phone',
-    {'phoneNumber': phone, 'currentPassword': password},
-  );
+  Future<void> changePhone(String phone, String password) =>
+      _updateCredentials('phone', {
+        'phoneNumber': phone,
+        'currentPassword': password,
+        'verificationId': ?_phoneProofs['CHANGE_PHONE:$phone'],
+      });
   Future<void> _updateCredentials(
     String path,
     Map<String, dynamic> body,

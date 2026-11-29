@@ -146,6 +146,6 @@ class WalletApiTest {
     private ResultActions postJson(String path,User actor,Object body)throws Exception{return mvc.perform(post(path).header("Authorization",token(actor)).contentType("application/json").content(json.writeValueAsString(body)));}
     private JsonNode read(MvcResult result)throws Exception{return json.readTree(result.getResponse().getContentAsString());}
     private String token(User u){return "Bearer "+jwt.generateToken(u.getPhoneNumber());}
-    private User user(String phone,Role role){User u=new User();u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("Wallet Tester");u.setRole(role);return users.saveAndFlush(u);}
+    private User user(String phone,Role role){User u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("Wallet Tester");u.setRole(role);return users.saveAndFlush(u);}
     private void race(Callable<Integer>a,Callable<Integer>b,List<Integer>expected)throws Exception{var pool=Executors.newFixedThreadPool(2);var start=new CountDownLatch(1);try{var f=pool.submit(()->{start.await();return a.call();});var g=pool.submit(()->{start.await();return b.call();});start.countDown();assertThat(List.of(f.get(20,TimeUnit.SECONDS),g.get(20,TimeUnit.SECONDS))).containsExactlyInAnyOrderElementsOf(expected);}finally{pool.shutdownNow();}}
 }

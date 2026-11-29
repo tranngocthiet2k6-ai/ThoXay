@@ -26,6 +26,10 @@ public class CurrentUser {
         if (user.getRole() != role) throw new AccessDeniedException("Vai trò không phù hợp");
         return user;
     }
+    public void requireVerifiedPhone(User user) {
+        if(!user.isPhoneVerified()&&user.getRole()!=Role.ROLE_ADMIN)
+            throw new ApiException(HttpStatus.FORBIDDEN,"Cần xác minh OTP số điện thoại trong ứng dụng trước khi đăng việc hoặc ứng tuyển.");
+    }
     public void requireOwner(Long id, Role role) {
         if (!require(role).getId().equals(id)) throw new AccessDeniedException("Không thuộc tài khoản của bạn");
     }

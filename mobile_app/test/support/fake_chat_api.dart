@@ -73,6 +73,7 @@ class FakeChatApi extends ApiService {
   AuthSession? get session => loggedOut
       ? null
       : AuthSession(
+          phoneVerified: true,
           token: 'test-jwt',
           userId: 3,
           fullName: 'Thợ A',

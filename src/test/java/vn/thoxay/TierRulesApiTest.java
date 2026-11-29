@@ -21,10 +21,10 @@ class TierRulesApiTest {
     @Autowired JobApplicationRepository applications;
     @Autowired JwtUtil jwt;
     User user(String phone, Role role, int completed) {
-        var u = new User(); u.setPhoneNumber(phone); u.setFullName("Tier QA"); u.setPassword("hash"); u.setRole(role); u.setCompletedJobs(completed); return users.saveAndFlush(u);
+        var u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Tier QA"); u.setPassword("hash"); u.setRole(role); u.setCompletedJobs(completed); return users.saveAndFlush(u);
     }
     @Test void bronzeSilverGoldDiamondRespectEveryBoundaryAndKyc() {
-        var worker = new User(); worker.setRole(Role.ROLE_WORKER);
+        var worker = new User(); worker.setPhoneVerified(true); worker.setRole(Role.ROLE_WORKER);
         assertThat(WorkerTier.of(worker)).isEqualTo(WorkerTier.BRONZE);
         worker.setCompletedJobs(1); worker.setReputationScore(60); worker.setRating(2.99); assertThat(WorkerTier.of(worker)).isEqualTo(WorkerTier.BRONZE);
         worker.setRating(3); assertThat(WorkerTier.of(worker)).isEqualTo(WorkerTier.SILVER);

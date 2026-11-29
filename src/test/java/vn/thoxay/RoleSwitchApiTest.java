@@ -28,7 +28,7 @@ class RoleSwitchApiTest {
     @Autowired ObjectMapper json;
     User worker, owner;
     @BeforeEach void setup() { worker=user("0977200011", Role.ROLE_WORKER); owner=user("0977200012", Role.ROLE_CONTRACTOR); }
-    User user(String phone, Role role) { var u=new User(); u.setPhoneNumber(phone); u.setFullName("Role QA"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
+    User user(String phone, Role role) { var u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setFullName("Role QA"); u.setPassword("hash"); u.setRole(role); return users.saveAndFlush(u); }
     String token(User u) { return jwt.generateToken(u.getPhoneNumber(), u.getSecurityVersion(), u.getId()); }
     org.springframework.test.web.servlet.ResultActions change(String token, String role) throws Exception {
         return mvc.perform(put("/api/users/me/settings/role").header("Authorization", "Bearer "+token).contentType("application/json").content(json.writeValueAsString(java.util.Map.of("role",role))));

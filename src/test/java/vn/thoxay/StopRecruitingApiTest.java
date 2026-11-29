@@ -128,7 +128,7 @@ class StopRecruitingApiTest {
     private String path() { return "/api/jobs/" + job.getId() + "/stop-recruiting"; }
     private String token(User user) { return "Bearer " + jwt.generateToken(user.getPhoneNumber()); }
     private User user(String phone, Role role) {
-        var user = new User(); user.setPhoneNumber(phone); user.setPassword("hash");
+        var user = new User(); user.setPhoneVerified(true); user.setPhoneNumber(phone); user.setPassword("hash");
         user.setFullName("Tài khoản kiểm thử"); user.setRole(role); return users.saveAndFlush(user);
     }
     private JobApplication application(User user, ApplicationStatus status) {

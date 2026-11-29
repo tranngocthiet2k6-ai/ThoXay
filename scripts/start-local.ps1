@@ -123,7 +123,10 @@ try {
             try {
                 & $flutterPath pub get
                 if ($LASTEXITCODE -ne 0) { throw 'Flutter pub get failed.' }
-                & $flutterPath build web --release --no-wasm-dry-run "--dart-define=API_BASE_URL=http://localhost:$backendPort"
+                $firebaseKeys = @('FIREBASE_API_KEY', 'FIREBASE_APP_ID', 'FIREBASE_PROJECT_ID', 'FIREBASE_MESSAGING_SENDER_ID', 'FIREBASE_AUTH_DOMAIN')
+                $firebaseDefines = @($firebaseKeys | Where-Object { [Environment]::GetEnvironmentVariable($_) } | ForEach-Object { "--dart-define=$_=$([Environment]::GetEnvironmentVariable($_))" })
+                if ($firebaseDefines.Count -ne 0 -and $firebaseDefines.Count -ne $firebaseKeys.Count) { throw 'Set all five FIREBASE_* Web settings.' }
+                & $flutterPath build web --release --no-wasm-dry-run "--dart-define=API_BASE_URL=http://localhost:$backendPort" @firebaseDefines
                 if ($LASTEXITCODE -ne 0) { throw 'Flutter build web failed.' }
             } finally { Pop-Location }
         }

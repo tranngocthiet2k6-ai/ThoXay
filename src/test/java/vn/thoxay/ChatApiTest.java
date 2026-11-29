@@ -295,7 +295,7 @@ class ChatApiTest {
             .content(body(recipient, content, id))).andExpect(status().isCreated()).andReturn().getResponse().getContentAsString());
     }
     private User user(String phone, Role role) {
-        User u = new User(); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Chat demo"); u.setRole(role);
+        User u = new User(); u.setPhoneVerified(true); u.setPhoneNumber(phone); u.setPassword("hash"); u.setFullName("Chat demo"); u.setRole(role);
         return users.saveAndFlush(u);
     }
     private Job job() {

@@ -18,6 +18,8 @@ public class User {
     private Long id;
     @Column(name = "phone_number", nullable = false, unique = true, length = 15)
     private String phoneNumber;
+    @Column(name="phone_verified",nullable=false) @org.hibernate.annotations.ColumnDefault("false")
+    private boolean phoneVerified;
     @Column(nullable = false, length = 255)
     private String password;
     @Column(name = "security_version", nullable = false) @org.hibernate.annotations.ColumnDefault("0")

@@ -62,6 +62,6 @@ class ContractorTeamTest {
     }
     void save() throws Exception { mvc.perform(put("/api/users/me/saved/workers/{id}",worker.getId()).header("Authorization",auth)).andExpect(status().isOk()); }
     Job job() { var j=new Job();j.setContractor(owner);j.setTitle("Nhà phố");j.setAddress("Huế");j.setJobType("Thợ chính");j.setSalaryPerDay(450000);j.setRequiredWorkers(2);return jobs.saveAndFlush(j); }
-    User user(String phone,Role role) { var u=new User();u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA");u.setRole(role);return users.saveAndFlush(u); }
+    User user(String phone,Role role) { var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA");u.setRole(role);return users.saveAndFlush(u); }
     String token(User u) { return "Bearer "+jwt.generateToken(u.getPhoneNumber()); }
 }
