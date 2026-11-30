@@ -51,7 +51,13 @@ class _LoginFormState extends State<LoginForm> {
   final _form = GlobalKey<FormState>();
   TextEditingController get _phone => widget.draft.phone;
   TextEditingController get _password => widget.draft.password;
-  bool _busy = false, _obscure = true;
+  bool _busy = false, _obscure = true, _legacyPhone = false;
+  @override
+  void initState() {
+    super.initState();
+    _legacyPhone = RegExp(r'^0[0-9]{9,14}$').hasMatch(_phone.text.trim());
+  }
+
   String? _error;
   Future<void> _submit() async {
     if (_busy) return;
@@ -86,23 +92,47 @@ class _LoginFormState extends State<LoginForm> {
           TextFormField(
             controller: _phone,
             enabled: !_busy,
-            keyboardType: TextInputType.emailAddress,
+            keyboardType: _legacyPhone
+                ? TextInputType.phone
+                : TextInputType.emailAddress,
             autofillHints: const [AutofillHints.username],
-            maxLength: 254,
-            decoration: const InputDecoration(
-              labelText: 'Email hoặc số điện thoại',
+            maxLength: _legacyPhone ? 15 : 254,
+            decoration: InputDecoration(
+              labelText: _legacyPhone ? 'Số điện thoại tài khoản cũ' : 'Email',
+              helperText: _legacyPhone
+                  ? 'Dành cho tài khoản cũ chưa chuyển sang email.'
+                  : 'Tài khoản mới dùng email đăng nhập. Số điện thoại dùng để liên lạc.',
+              helperMaxLines: 3,
               counterText: '',
-              prefixIcon: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: FigmaIcon('ca52f', size: 19),
+              prefixIcon: Icon(
+                _legacyPhone ? Icons.phone_outlined : Icons.mail_outline,
               ),
             ),
-            validator: (v) =>
-                (validEmail(v ?? '') ||
-                    RegExp(r'^0[0-9]{9,14}$').hasMatch(v?.trim() ?? ''))
-                ? null
-                : 'Nhập email hoặc số điện thoại hợp lệ',
+            validator: (v) => _legacyPhone
+                ? (RegExp(r'^0[0-9]{9,14}$').hasMatch(v?.trim() ?? '')
+                      ? null
+                      : 'Nhập số điện thoại hợp lệ')
+                : (validEmail(v ?? '') ? null : 'Nhập email hợp lệ'),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: _busy
+                  ? null
+                  : () {
+                      FocusScope.of(context).unfocus();
+                      setState(() {
+                        _legacyPhone = !_legacyPhone;
+                        _phone.clear();
+                        _error = null;
+                      });
+                    },
+              child: Text(
+                _legacyPhone
+                    ? 'Dùng email để đăng nhập'
+                    : 'Tài khoản cũ: đăng nhập bằng SĐT',
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextFormField(

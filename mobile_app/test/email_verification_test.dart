@@ -173,7 +173,11 @@ void main() {
           addTearDown(tester.view.resetPhysicalSize);
           addTearDown(tester.view.resetDevicePixelRatio);
           final api = EmailApi(), key = GlobalKey();
-          Future<void> capture(String name, Widget home) async {
+          Future<void> capture(
+            String name,
+            Widget home, {
+            bool legacy = false,
+          }) async {
             await tester.pumpWidget(
               RepaintBoundary(
                 key: key,
@@ -185,6 +189,12 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
+            if (legacy) {
+              final choice = find.text('Tài khoản cũ: đăng nhập bằng SĐT');
+              await tester.ensureVisible(choice);
+              await tester.tap(choice);
+              await tester.pumpAndSettle();
+            }
             expect(tester.takeException(), isNull);
             final boundary =
                 key.currentContext!.findRenderObject()!
@@ -204,6 +214,8 @@ void main() {
             await tester.pumpWidget(const SizedBox());
           }
 
+          await capture('login', AuthScreen(api: api));
+          await capture('legacy-login', AuthScreen(api: api), legacy: true);
           await capture('register', AuthScreen(api: api, initialTab: 1));
           await capture(
             'verify',
