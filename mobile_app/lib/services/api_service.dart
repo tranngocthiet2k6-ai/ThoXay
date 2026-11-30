@@ -44,14 +44,25 @@ class ApiService extends ChangeNotifier {
     String phone,
     String purpose,
   ) async {
-    final challenge = await _request(
-      'POST',
-      purpose == 'REGISTER' || purpose == 'RESET_PASSWORD'
-          ? '/api/auth/phone-verifications'
-          : '/api/users/me/phone-verifications',
-      body: {'phoneNumber': phone, 'purpose': purpose},
-      authenticated: purpose != 'REGISTER' && purpose != 'RESET_PASSWORD',
-    ) as Map<String, dynamic>;
+    final Map<String, dynamic> challenge;
+    try {
+      challenge = await _request(
+        'POST',
+        purpose == 'REGISTER' || purpose == 'RESET_PASSWORD'
+            ? '/api/auth/phone-verifications'
+            : '/api/users/me/phone-verifications',
+        body: {'phoneNumber': phone, 'purpose': purpose},
+        authenticated: purpose != 'REGISTER' && purpose != 'RESET_PASSWORD',
+      ) as Map<String, dynamic>;
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        throw const ApiException(
+          'Máy chủ chưa hỗ trợ xác minh số điện thoại. Vui lòng liên hệ quản trị viên để bật chức năng gửi mã OTP.',
+          404,
+        );
+      }
+      rethrow;
+    }
     await _phoneAuth.start(phone);
     if (_phoneAuth.automaticallyVerified) {
       await checkPhoneVerification(

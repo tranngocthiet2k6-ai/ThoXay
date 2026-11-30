@@ -130,7 +130,11 @@ class _PhoneVerificationDialogState extends State<PhoneVerificationDialog> {
           ),
           const SizedBox(height: 12),
           Text(
-            _id == null ? 'Đang yêu cầu mã xác minh qua SMS.' : 'Nhập mã SMS được gửi tới số này. Mã có hiệu lực tối đa 10 phút.',
+            _id != null
+                ? 'Nhập mã SMS được gửi tới số này. Mã có hiệu lực tối đa 10 phút.'
+                : _error != null
+                ? 'Chưa gửi được mã OTP.'
+                : 'Đang yêu cầu mã xác minh qua SMS.',
           ),
           const SizedBox(height: 12),
           TextField(

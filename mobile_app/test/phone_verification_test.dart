@@ -35,8 +35,12 @@ class UnverifiedApi extends OtpApi {
 }
 
 class TestPhoneAuth extends PhoneAuthClient {
+  int starts = 0;
   @override
-  Future<void> start(String phone) async {}
+  Future<void> start(String phone) async {
+    starts++;
+  }
+
   @override
   Future<String> confirm(String code) async => 'qa-firebase-id-token';
   @override
@@ -44,6 +48,41 @@ class TestPhoneAuth extends PhoneAuthClient {
 }
 
 void main() {
+  testWidgets(
+    'missing OTP backend clearly says no SMS was sent and never calls Firebase',
+    (tester) async {
+      final firebase = TestPhoneAuth();
+      final api = ApiService(
+        phoneAuth: firebase,
+        client: MockClient((_) async => http.Response('{"status":404}', 404)),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PhoneVerificationDialog(
+            api: api,
+            phone: '0901234567',
+            purpose: 'REGISTER',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('chưa hỗ trợ xác minh số điện thoại'),
+        findsOneWidget,
+      );
+      expect(find.text('Chưa gửi được mã OTP.'), findsOneWidget);
+      expect(find.text('Đang yêu cầu mã xác minh qua SMS.'), findsNothing);
+      expect(firebase.starts, 0);
+      expect(
+        tester
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Xác minh'))
+            .onPressed,
+        isNull,
+      );
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
   testWidgets('password recovery submits only after successful OTP', (
     tester,
   ) async {
