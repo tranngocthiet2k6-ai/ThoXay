@@ -192,7 +192,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Tôi là chủ thầu'));
       await tester.pumpAndSettle();
-      final field = find.widgetWithText(TextFormField, 'Số điện thoại');
+      final field = find.widgetWithText(
+        TextFormField,
+        'Số điện thoại liên lạc',
+      );
       final theme = Theme.of(tester.element(field));
       expect(theme.colorScheme.primary, AppTheme.contractorEmerald);
       expect(

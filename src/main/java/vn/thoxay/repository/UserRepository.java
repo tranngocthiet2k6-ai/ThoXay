@@ -13,6 +13,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     java.util.List<User> findByRoleAndActiveTrue(vn.thoxay.entity.Role role);
     Optional<User> findByPhoneNumber(String phoneNumber);
     boolean existsByPhoneNumber(String phoneNumber);
+    Optional<User> findByFirebaseUid(String firebaseUid);
+    boolean existsByEmail(String email);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> findLockedById(@Param("id") Long id);

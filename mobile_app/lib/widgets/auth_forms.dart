@@ -7,7 +7,7 @@ import 'bouncing_button.dart';
 import 'figma_components.dart';
 import 'figma_design.dart';
 import 'modern_controls.dart';
-import 'phone_verification_dialog.dart';
+import 'email_verification_dialog.dart';
 
 /// Auth drafts are held only for the lifetime of the shared authentication page.
 class LoginFormDraft {
@@ -19,11 +19,13 @@ class LoginFormDraft {
 }
 
 class RegisterFormDraft {
-  final name = TextEditingController(), phone = TextEditingController();
+  final name = TextEditingController(),
+      phone = TextEditingController(),
+      email = TextEditingController();
   final password = TextEditingController(),
       confirmation = TextEditingController();
   void dispose() {
-    for (final controller in [name, phone, password, confirmation]) {
+    for (final controller in [name, phone, email, password, confirmation]) {
       controller.dispose();
     }
   }
@@ -84,11 +86,11 @@ class _LoginFormState extends State<LoginForm> {
           TextFormField(
             controller: _phone,
             enabled: !_busy,
-            keyboardType: TextInputType.phone,
-            autofillHints: const [AutofillHints.telephoneNumber],
-            maxLength: 15,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.username],
+            maxLength: 254,
             decoration: const InputDecoration(
-              labelText: 'Số điện thoại',
+              labelText: 'Email hoặc số điện thoại',
               counterText: '',
               prefixIcon: Center(
                 widthFactor: 1,
@@ -97,9 +99,10 @@ class _LoginFormState extends State<LoginForm> {
               ),
             ),
             validator: (v) =>
-                RegExp(r'^0[0-9]{9,14}$').hasMatch(v?.trim() ?? '')
+                (validEmail(v ?? '') ||
+                    RegExp(r'^0[0-9]{9,14}$').hasMatch(v?.trim() ?? ''))
                 ? null
-                : 'Nhập số điện thoại hợp lệ',
+                : 'Nhập email hoặc số điện thoại hợp lệ',
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -140,7 +143,7 @@ class _LoginFormState extends State<LoginForm> {
             child: TextButton(
               onPressed: _busy
                   ? null
-                  : () => showPasswordRecovery(context, widget.api),
+                  : () => showEmailPasswordRecovery(context, widget.api),
               child: const Text('Quên mật khẩu?'),
             ),
           ),
@@ -197,6 +200,7 @@ class RegisterForm extends StatefulWidget {
 class _RegisterFormState extends State<RegisterForm> {
   final _form = GlobalKey<FormState>();
   TextEditingController get _name => widget.draft.name;
+  TextEditingController get _email => widget.draft.email;
   TextEditingController get _phone => widget.draft.phone;
   TextEditingController get _password => widget.draft.password;
   TextEditingController get _confirmation => widget.draft.confirmation;
@@ -214,11 +218,11 @@ class _RegisterFormState extends State<RegisterForm> {
     });
     widget.onBusyChanged(true);
     try {
-      if (!await verifyPhoneNumber(
+      if (!await verifyEmail(
         context,
         widget.api,
-        _phone.text.trim(),
-        'REGISTER',
+        _email.text.trim().toLowerCase(),
+        _password.text,
       )) {
         return;
       }
@@ -265,13 +269,30 @@ class _RegisterFormState extends State<RegisterForm> {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              controller: _email,
+              enabled: !_busy,
+              maxLength: 254,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                counterText: '',
+                prefixIcon: Icon(Icons.mail_outline),
+              ),
+              validator: (v) =>
+                  validEmail(v ?? '') ? null : 'Nhập email hợp lệ',
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
               controller: _phone,
               enabled: !_busy,
               maxLength: 10,
               keyboardType: TextInputType.phone,
               autofillHints: const [AutofillHints.telephoneNumber],
               decoration: const InputDecoration(
-                labelText: 'Số điện thoại',
+                labelText: 'Số điện thoại liên lạc',
+                helperText: 'Dùng để liên hệ công việc, không nhận OTP SMS.',
+                helperMaxLines: 2,
                 prefixIcon: Icon(Icons.phone_outlined),
               ),
               validator: (v) =>

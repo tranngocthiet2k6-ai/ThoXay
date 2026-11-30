@@ -30,7 +30,7 @@ public class ApplicationService {
         worker = workerLocks.lockWorkers(List.of(worker.getId())).get(0);
         if (!worker.isActive()) throw new vn.thoxay.exception.AccountLockedException();
         if (worker.getRole() != Role.ROLE_WORKER) throw new org.springframework.security.access.AccessDeniedException("Vai trò đã thay đổi");
-        current.requireVerifiedPhone(worker);
+        current.requireVerifiedAccount(worker);
         if (!worker.isAvailable()) throw new ApiException(HttpStatus.CONFLICT, "Bạn đang Offline. Bật trạng thái nhận việc để ứng tuyển.");
         if (applications.existsByJobIdAndWorkerId(job.getId(), worker.getId()))
             throw new ApiException(HttpStatus.CONFLICT, "Bạn đã ứng tuyển công trình này");

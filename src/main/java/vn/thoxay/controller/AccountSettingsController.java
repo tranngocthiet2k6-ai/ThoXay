@@ -15,7 +15,7 @@ public class AccountSettingsController {
         @Override public String toString(){return "PasswordChange[redacted]";}
     }
     public record PhoneRequest(@NotBlank @Pattern(regexp="0[0-9]{9,14}") String phoneNumber,
-        @NotBlank @Size(max=72) String currentPassword,java.util.UUID verificationId) {
+        @NotBlank @Size(max=72) String currentPassword,java.util.UUID verificationId,@Size(max=8192) String firebaseIdToken) {
         @Override public String toString(){return "PhoneChange[redacted]";}
     }
     public record PushPreferences(@NotNull Boolean jobPushEnabled, @NotNull Boolean chatPushEnabled) { }

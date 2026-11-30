@@ -120,6 +120,8 @@ class NotificationApiTest {
         assertThat(notifications.findById(id).orElseThrow().getPushStatus()).isEqualTo("FAILED");
         assertThat(notifications.findById(id).orElseThrow().getPushAttempts()).isEqualTo(3);
         Long locked = create(worker, "locked"); worker.setActive(false); users.saveAndFlush(worker);
+        var dueLocked=notifications.findById(locked).orElseThrow();
+        dueLocked.setNextAttemptAt(Instant.now().minusSeconds(1));notifications.saveAndFlush(dueLocked);
         dispatcher.deliver(locked);
         assertThat(notifications.findById(locked).orElseThrow().getPushStatus()).isEqualTo("SKIPPED");
         verify(push, times(3)).send(anyString(), anyString(), anyString(), anyMap());

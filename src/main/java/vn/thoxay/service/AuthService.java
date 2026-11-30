@@ -24,6 +24,7 @@ public class AuthService {
     private final vn.thoxay.repository.DeviceTokenRepository devices;
     private final vn.thoxay.security.CurrentUser current;
     private final jakarta.persistence.EntityManager em;
+    private final vn.thoxay.auth.EmailIdentityVerifier emails;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -31,10 +32,14 @@ public class AuthService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Mật khẩu tối đa 72 byte UTF-8");
         if (users.existsByPhoneNumber(request.phoneNumber()))
             throw new ApiException(HttpStatus.CONFLICT, "Số điện thoại đã được đăng ký");
-        phones.consume(request.verificationId(),request.phoneNumber(),"REGISTER",null);
+        var identity = emails.verify(request.firebaseIdToken());
+        if (users.existsByEmail(identity.email()) || users.findByFirebaseUid(identity.uid()).isPresent())
+            throw new ApiException(HttpStatus.CONFLICT, "Email đã có tài khoản. Hãy chuyển sang Đăng nhập.");
+        vn.thoxay.auth.PhoneVerificationService.phone(request.phoneNumber());
         User user = new User(); user.setPhoneNumber(request.phoneNumber());
-        user.setPhoneVerified(true);
-        user.setPassword(encoder.encode(request.password())); user.setFullName(request.fullName().trim());
+        user.setEmail(identity.email()); user.setEmailVerified(true); user.setFirebaseUid(identity.uid()); user.setFirebaseAuthTime(identity.authenticatedAt());
+        user.setPhoneVerified(false);
+        user.setPassword(encoder.encode(java.util.UUID.randomUUID().toString())); user.setFullName(request.fullName().trim());
         user.setRole(Role.valueOf(request.role()));
         user.setAvailable(false);
         // Legacy tokens have version 0; a recycled phone must never inherit one.
@@ -47,6 +52,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         users.findByPhoneNumber(request.phoneNumber()).ifPresent(user -> {
             if (!user.isActive()) throw new AccountLockedException();
+            if (user.getEmail() != null) throw new BadCredentialsException("Hãy đăng nhập bằng email");
         });
         try {
             manager.authenticate(new UsernamePasswordAuthenticationToken(request.phoneNumber(), request.password()));
@@ -55,6 +61,15 @@ public class AuthService {
         }
         User user = users.findByPhoneNumber(request.phoneNumber()).orElseThrow();
         if (!user.isActive()) throw new AccountLockedException();
+        return response(user);
+    }
+    @Transactional public AuthResponse emailLogin(String firebaseIdToken) {
+        var identity = emails.verify(firebaseIdToken);
+        var user = users.findByFirebaseUid(identity.uid()).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Email đã xác minh nhưng chưa có hồ sơ Thợ Xây. Hãy vào Đăng ký để điền thông tin và chọn vai trò."));
+        em.refresh(user,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (!user.isActive()) throw new AccountLockedException();
+        if (!identity.email().equals(user.getEmail()) || !user.isEmailVerified()) throw new BadCredentialsException("Email tài khoản không khớp");
+        user.setFirebaseAuthTime(identity.authenticatedAt());
         return response(user);
     }
     public record ResetRequest(@jakarta.validation.constraints.NotBlank String phoneNumber,
@@ -69,6 +84,7 @@ public class AuthService {
         var user=users.findByPhoneNumber(request.phoneNumber()).orElseThrow(()->new ApiException(HttpStatus.BAD_REQUEST,"Không thể khôi phục tài khoản này."));
         em.refresh(user,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
         if(!user.isActive())throw new AccountLockedException();
+        if(user.getEmail()!=null)throw new ApiException(HttpStatus.BAD_REQUEST,"Hãy khôi phục mật khẩu bằng email.");
         phones.consume(request.verificationId(),request.phoneNumber(),"RESET_PASSWORD",null);
         user.setPassword(encoder.encode(password));user.setSecurityVersion(user.getSecurityVersion()+1);user.setPhoneVerified(true);
         devices.deleteByUserId(user.getId());
@@ -80,6 +96,6 @@ public class AuthService {
         return response(user);
     }
     private AuthResponse response(User user) {
-        return AuthResponse.of(jwt.generateToken(user.getPhoneNumber(), user.getSecurityVersion(), user.getId()), jwt.expiresInSeconds(), user);
+        return AuthResponse.of(jwt.generateToken(user), jwt.expiresInSeconds(), user);
     }
 }

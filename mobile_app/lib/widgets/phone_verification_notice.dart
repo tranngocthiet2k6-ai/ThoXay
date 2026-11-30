@@ -46,7 +46,8 @@ class _PhoneVerificationNoticeState extends State<PhoneVerificationNotice> {
     listenable: widget.api,
     builder: (context, _) => Column(
       children: [
-        if (widget.api.session case final session? when !session.phoneVerified)
+        if (widget.api.session case final session?
+            when !session.phoneVerified && !session.emailVerified)
           MaterialBanner(
             content: const Text(
               'Xác minh số điện thoại để đăng việc hoặc ứng tuyển.',

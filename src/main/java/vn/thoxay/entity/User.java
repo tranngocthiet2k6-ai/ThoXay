@@ -18,6 +18,11 @@ public class User {
     private Long id;
     @Column(name = "phone_number", nullable = false, unique = true, length = 15)
     private String phoneNumber;
+    @Column(length = 254, unique = true) private String email;
+    @Column(name = "email_verified", nullable = false) @org.hibernate.annotations.ColumnDefault("false")
+    private boolean emailVerified;
+    @Column(name = "firebase_uid", length = 128, unique = true) private String firebaseUid;
+    @Column(name = "firebase_auth_time") private Long firebaseAuthTime;
     @Column(name="phone_verified",nullable=false) @org.hibernate.annotations.ColumnDefault("false")
     private boolean phoneVerified;
     @Column(nullable = false, length = 255)

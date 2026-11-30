@@ -42,6 +42,23 @@ class MigrationCompatibilityTest {
         }
         assertThat(migrations().validateWithResult().validationSuccessful).isTrue();
     }
+    @Test void emailUpgradePreservesLegacyCredentialsAndCanBeRepeated() throws Exception {
+        Flyway.configure().configuration(migrations().getConfiguration()).target("33").load().migrate();
+        try(var c=connect();var s=c.createStatement()) {
+            c.setSchema(schema);
+            s.executeUpdate("INSERT INTO users(phone_number,password,full_name,role,is_active) VALUES ('0901234988','qa-admin-hash','Legacy Admin','ROLE_ADMIN',TRUE)");
+        }
+        migrations().migrate();
+        try(var c=connect()) {
+            c.setSchema(schema);
+            for(int i=0;i<2;i++) ScriptUtils.executeSqlScript(c,new ClassPathResource("db/migration/V34__email_authentication.sql"));
+            try(var s=c.createStatement();var r=s.executeQuery("SELECT password,role,is_active,email,email_verified,firebase_uid FROM users")) {
+                assertThat(r.next()).isTrue();assertThat(r.getString(1)).isEqualTo("qa-admin-hash");
+                assertThat(r.getString(2)).isEqualTo("ROLE_ADMIN");assertThat(r.getBoolean(3)).isTrue();
+                assertThat(r.getString(4)).isNull();assertThat(r.getBoolean(5)).isFalse();assertThat(r.getString(6)).isNull();
+            }
+        }
+    }
     @Test void phoneUpgradeKeepsLegacyUsersUnverifiedAndCanBeRepeated() throws Exception {
         Flyway.configure().configuration(migrations().getConfiguration()).target("32").load().migrate();
         try(var c=connect();var s=c.createStatement()) {

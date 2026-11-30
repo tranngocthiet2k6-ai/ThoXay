@@ -6,12 +6,17 @@ import '../services/api_service.dart';
 import 'app_snack_bar.dart';
 import 'bouncing_button.dart';
 import 'phone_verification_dialog.dart';
+import 'email_verification_dialog.dart';
 
 Future<void> showAccountSecuritySheet(
   BuildContext context,
   ApiService api, {
   bool phone = false,
 }) async {
+  if (!phone && api.session?.email != null) {
+    await showEmailPasswordRecovery(context, api);
+    return;
+  }
   final success = await showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
@@ -72,12 +77,13 @@ class _AccountSecuritySheetState extends State<AccountSecuritySheet> {
     });
     try {
       if (widget.phone) {
-        if (!await verifyPhoneNumber(
-          context,
-          widget.api,
-          _new.text.trim(),
-          'CHANGE_PHONE',
-        )) {
+        if (widget.api.session?.email == null &&
+            !await verifyPhoneNumber(
+              context,
+              widget.api,
+              _new.text.trim(),
+              'CHANGE_PHONE',
+            )) {
           return;
         }
         await widget.api.changePhone(_new.text.trim(), _old.text);
@@ -124,7 +130,7 @@ class _AccountSecuritySheetState extends State<AccountSecuritySheet> {
                 const SizedBox(height: 8),
                 Text(
                   widget.phone
-                      ? 'Số mới dùng để đăng nhập và liên hệ sau khi đơn được duyệt. Xác nhận bằng mật khẩu hiện tại.'
+                      ? 'Cập nhật số liên lạc cho công việc. Xác nhận bằng mật khẩu hiện tại.'
                       : 'Chọn mật khẩu riêng cho Thợ Xây. Sau khi đổi, các phiên đăng nhập cũ sẽ hết hiệu lực.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

@@ -16,11 +16,13 @@ public class CustomUserDetailsService implements UserDetailsService {
     public static class AccountDetails extends org.springframework.security.core.userdetails.User {
         private final long securityVersion;
         public final Long userId;
+        public final String firebaseUid, email;
         public AccountDetails(vn.thoxay.entity.User user) {
             super(user.getPhoneNumber(), user.getPassword(), user.isActive(), true, true, true,
                 java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(user.getRole().name())));
             securityVersion = user.getSecurityVersion();
             userId = user.getId();
+            firebaseUid = user.getFirebaseUid(); email=user.getEmail();
         }
         public long securityVersion() { return securityVersion; }
     }

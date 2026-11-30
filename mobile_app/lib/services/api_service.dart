@@ -28,6 +28,7 @@ import 'chat_connection.dart';
 import 'server_warmup.dart';
 import 'kyc_camera.dart';
 import 'firebase_phone_auth.dart';
+import 'firebase_email_auth.dart';
 
 class ApiException implements Exception {
   const ApiException(this.message, [this.statusCode]);
@@ -39,6 +40,22 @@ class ApiException implements Exception {
 
 class ApiService extends ChangeNotifier {
   late final PhoneAuthClient _phoneAuth;
+  late final EmailAuthClient _emailAuth;
+  String? _emailProof;
+  Future<void> startEmailVerification(String email, String password) =>
+      _emailAuth.start(email, password);
+  Future<void> resendVerificationEmail() => _emailAuth.resend();
+  Future<void> confirmEmailVerification() async {
+    _emailProof = await _emailAuth.confirm();
+  }
+
+  Future<void> cancelEmailVerification() async {
+    _emailProof = null;
+    await _emailAuth.cancel();
+  }
+
+  Future<void> sendPasswordResetEmail(String email) =>
+      _emailAuth.resetPassword(email);
   final _phoneProofs = <String, String>{};
   Future<Map<String, dynamic>> startPhoneVerification(
     String phone,
@@ -717,10 +734,12 @@ class ApiService extends ChangeNotifier {
     http.Client? client,
     String? baseUrl,
     PhoneAuthClient? phoneAuth,
+    EmailAuthClient? emailAuth,
     this.warmUpServer = false,
   }) : _client = client ?? http.Client(),
        baseUrl = (baseUrl ?? defaultBaseUrl).replaceFirst(RegExp(r'/+$'), '') {
     _phoneAuth = phoneAuth ?? FirebasePhoneAuthClient();
+    _emailAuth = emailAuth ?? FirebaseEmailAuthClient();
   }
   static const defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
@@ -791,6 +810,14 @@ class ApiService extends ChangeNotifier {
   }
 
   Future<void> login(String phoneNumber, String password) async {
+    if (phoneNumber.contains('@')) {
+      final token = await _emailAuth.login(
+        phoneNumber.trim().toLowerCase(),
+        password,
+      );
+      await _authenticate('/api/auth/email-login', {'firebaseIdToken': token});
+      return;
+    }
     await _authenticate('/api/auth/login', {
       'phoneNumber': phoneNumber,
       'password': password,
@@ -812,7 +839,7 @@ class ApiService extends ChangeNotifier {
       'role': role,
       'cccdFrontImage': cccdFrontImage,
       'cccdBackImage': cccdBackImage,
-      'verificationId': ?_phoneProofs['REGISTER:$phoneNumber'],
+      'firebaseIdToken': _emailProof,
     });
   }
 
@@ -841,6 +868,12 @@ class ApiService extends ChangeNotifier {
     try {
       _session = null;
       _phoneProofs.clear();
+      _emailProof = null;
+      try {
+        await _emailAuth.cancel();
+      } on Object {
+        /* Local logout remains available offline. */
+      }
       notifyListeners();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_storageKey);

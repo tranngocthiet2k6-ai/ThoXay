@@ -23,18 +23,23 @@ Vercel cần `API_BASE_URL` là origin HTTPS của Backend, không có `/api` �
 
 ## Khởi chạy nhanh trên PowerShell
 
-### Xác minh điện thoại bằng Firebase Authentication
+### Đăng ký và xác minh email bằng Firebase Authentication
 
-Đăng ký, quên mật khẩu và đổi số yêu cầu OTP Firebase; backend xác minh ID token
-bằng Firebase Admin, kiểm tra đúng số, nhà cung cấp `phone`, thời điểm đăng nhập
-và trạng thái thu hồi. Bằng chứng xác minh chỉ dùng một lần, đúng mục đích và
-tài khoản. JWT của ứng dụng vẫn do backend cấp. OTP điện thoại độc lập với duyệt CCCD.
-Tài khoản cũ có `phone_verified=false` phải xác minh trước khi đăng việc hoặc
-ứng tuyển mới; các luồng chấm công và thanh toán đang có vẫn sử dụng được.
+Tài khoản mới đăng ký bằng email và mật khẩu. Firebase gửi liên kết xác minh;
+người dùng mở thư, bấm liên kết rồi quay lại ứng dụng chọn **Tôi đã xác minh**.
+Backend kiểm tra ID token Firebase (email đã xác minh, provider password, UID,
+trạng thái thu hồi) trước khi tạo hồ sơ và cấp JWT. Email chỉ thuộc một tài khoản;
+số điện thoại là số liên lạc, không được đánh dấu đã xác minh. CCCD được duyệt riêng.
 
-1. Trong Firebase Console, bật Authentication → Sign-in method → Phone;
-   cấu hình vùng gửi SMS Việt Nam, hạn mức và giám sát chi phí. Bật các biện
-   pháp chống lạm dụng được Firebase hỗ trợ cho nền tảng triển khai.
+Đăng nhập tài khoản mới dùng email; khôi phục mật khẩu qua liên kết email Firebase.
+Các phiên API và chat kiểm tra trạng thái Firebase để chặn phiên bị thu hồi sau
+khi đặt lại mật khẩu. Tài khoản cũ chưa có email, gồm Admin, giữ cách đăng nhập
+bằng số điện thoại và mật khẩu cũ. Không tự gán email hoặc đổi mật khẩu khi nâng cấp.
+
+1. Trong Firebase Console, bật Authentication → Sign-in method → Email/Password
+   (đăng nhập bằng mật khẩu). Không cần bật Email link sign-in. Bật bảo vệ chống
+   dò email, thiết lập chính sách mật khẩu tối thiểu 8 ký tự và theo dõi hạn mức gửi thư.
+   Đường OTP điện thoại giữ cho tài khoản cũ; tài khoản email không sử dụng SMS.
 2. Backend: đặt `FIREBASE_AUTH_ENABLED=true`, `FIREBASE_AUTH_PROJECT_ID` và
    `GOOGLE_APPLICATION_CREDENTIALS` trỏ đến service account có quyền Firebase
    Authentication. Lưu khóa riêng ngoài repository, chỉ trên máy chủ.
@@ -45,7 +50,7 @@ Tài khoản cũ có `phone_verified=false` phải xác minh trước khi đăng
    `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_AUTH_DOMAIN` trong môi trường build.
    `scripts/build-vercel.mjs` và `scripts/start-local.ps1` chuyển chúng thành
    `--dart-define`. Khi tự chạy Flutter, truyền đủ năm define tương ứng.
-   Web dùng reCAPTCHA của Firebase; kiểm tra trên domain đã được cho phép.
+   Kiểm tra liên kết xác minh và khôi phục mật khẩu trên domain đã được cho phép.
 4. Android: đăng ký package `vn.thoxay.tho_xay_mobile`, thêm SHA-1/SHA-256 của
    đúng khóa ký APK, đặt `google-services.json` tại `mobile_app/android/app/`.
    CI chỉ nhận cấu hình client qua secret `FIREBASE_ANDROID_CONFIG_BASE64` và
@@ -57,16 +62,19 @@ Tài khoản cũ có `phone_verified=false` phải xác minh trước khi đăng
    file cài đặt là `mobile_app/build/app/outputs/flutter-apk/ThoXay-Firebase.apk`.
    Thêm cả SHA-1/SHA-256 của khóa này vào Firebase và giữ bản sao khóa ký ở nơi riêng.
    iOS cần Firebase app cùng bundle ID, GoogleService-Info.plist và cấu hình
-   APNs/reCAPTCHA theo hướng dẫn Firebase. Kiểm tra SMS trên thiết bị thật.
+   tương ứng theo hướng dẫn Firebase. Kiểm tra luồng email trên thiết bị thật.
 
-Giới hạn ứng dụng được lưu trong database: gửi lại sau 60 giây, tối đa 3 phiên
+Đăng ký hồ sơ giới hạn 10 lần/IP/giờ, đăng nhập email 50 lần/IP/15 phút.
+Gửi lại thư có thời gian chờ 60 giây trên giao diện và chịu hạn mức Firebase.
+Giới hạn OTP cũ được lưu trong database: gửi lại sau 60 giây, tối đa 3 phiên
 xác minh/số/giờ, 20/IP/giờ và mặc định 100 toàn hệ thống/giờ
 (`PHONE_VERIFICATION_MAX_STARTS_PER_HOUR`). Đăng nhập giới hạn 10 lần/số/15 phút
 và 50/IP/15 phút. Đây là hạn mức API ứng dụng; SMS đi trực tiếp qua SDK Firebase,
 vì vậy vẫn phải cấu hình hạn mức/chống lạm dụng phía Firebase. Không có OTP giả
 hoặc đường bỏ qua xác minh trong bản chạy thật. Thiếu cấu hình trả lỗi rõ ràng.
 Kiểm thử tự động dùng bộ xác minh giả trong test, không gửi SMS hoặc tính phí.
-Tham khảo [Firebase Phone Auth cho Flutter](https://firebase.google.com/docs/auth/flutter/phone-auth).
+Tham khảo [Firebase Email/Password cho Flutter](https://firebase.google.com/docs/auth/flutter/password-auth)
+và [giới hạn gửi email](https://firebase.google.com/docs/auth/limits).
 
 Từ thư mục gốc của dự án:
 

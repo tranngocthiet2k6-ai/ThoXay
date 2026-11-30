@@ -96,7 +96,7 @@ export function firebaseDefines(env) {
   const keys = ['FIREBASE_API_KEY', 'FIREBASE_APP_ID', 'FIREBASE_PROJECT_ID', 'FIREBASE_MESSAGING_SENDER_ID', 'FIREBASE_AUTH_DOMAIN'];
   const values = keys.map(key => env[key]?.trim() || '');
   if (values.every(value => !value)) return [];
-  if (values.some(value => !value)) throw new Error('Set all five FIREBASE_* Web settings to enable phone authentication.');
+  if (values.some(value => !value)) throw new Error('Set all five FIREBASE_* Web settings to enable Firebase Authentication.');
   return keys.map((key, index) => `--dart-define=${key}=${values[index]}`);
 }
 

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
+
+import 'firebase_auth_client.dart';
+
 import 'package:flutter/foundation.dart';
 
 import 'api_service.dart';
@@ -22,46 +24,7 @@ class FirebasePhoneAuthClient extends PhoneAuthClient {
   bool get automaticallyVerified => _token != null;
   Future<FirebaseAuth> _client() async {
     if (_auth != null) return _auth!;
-    try {
-      FirebaseApp app;
-      if (Firebase.apps.isNotEmpty) {
-        app = Firebase.app();
-      } else if (kIsWeb) {
-        const key = String.fromEnvironment('FIREBASE_API_KEY');
-        const id = String.fromEnvironment('FIREBASE_APP_ID');
-        const project = String.fromEnvironment('FIREBASE_PROJECT_ID');
-        const sender = String.fromEnvironment('FIREBASE_MESSAGING_SENDER_ID');
-        const domain = String.fromEnvironment('FIREBASE_AUTH_DOMAIN');
-        if ([key, id, project, sender, domain].any((v) => v.isEmpty)) {
-          throw const ApiException(
-            'Firebase Web chưa được cấu hình xác minh điện thoại.',
-            503,
-          );
-        }
-        app = await Firebase.initializeApp(
-          options: const FirebaseOptions(
-            apiKey: key,
-            appId: id,
-            messagingSenderId: sender,
-            projectId: project,
-            authDomain: domain,
-          ),
-        );
-      } else {
-        app = await Firebase.initializeApp();
-      }
-      _auth = FirebaseAuth.instanceFor(app: app);
-      if (kIsWeb) await _auth!.setPersistence(Persistence.NONE);
-      await _auth!.setLanguageCode('vi');
-      return _auth!;
-    } on ApiException {
-      rethrow;
-    } on Object {
-      throw const ApiException(
-        'Firebase xác minh điện thoại chưa được cấu hình trên thiết bị.',
-        503,
-      );
-    }
+    return _auth ??= await configuredFirebaseAuth();
   }
 
   @override
@@ -164,7 +127,7 @@ class FirebasePhoneAuthClient extends PhoneAuthClient {
         'Firebase đang giới hạn gửi mã. Vui lòng thử lại sau.',
       'invalid-phone-number' => 'Số điện thoại không hợp lệ.',
       'operation-not-allowed' =>
-        'Firebase chưa bật đăng nhập bằng số điện thoại.',
+        'Dịch vụ SMS chưa sẵn sàng. Vui lòng liên hệ hỗ trợ.',
       _ => 'Chưa xác minh được số điện thoại với Firebase. Hãy thử lại.',
     });
   }

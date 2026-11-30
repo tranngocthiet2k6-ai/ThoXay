@@ -100,7 +100,7 @@ class KycApiTest {
             String phone = nextPhone();
             String body = "{\"phoneNumber\":\"" + phone + "\",\"password\":\"password123\",\"fullName\":\"KYC registration\",\"role\":\"ROLE_CONTRACTOR\"" + faces + "}";
             var request=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(body);
-            request.put("verificationId",PhoneVerificationFixtures.proof(phones,phone,"REGISTER",null).toString());
+            request.put("firebaseIdToken","qa-email:"+phone+"@example.invalid");
             mvc.perform(post("/api/auth/register").contentType("application/json").content(request.toString()))
                 .andExpect(status().isCreated());
             assertThat(users.findByPhoneNumber(phone).orElseThrow().isVerified()).isFalse();

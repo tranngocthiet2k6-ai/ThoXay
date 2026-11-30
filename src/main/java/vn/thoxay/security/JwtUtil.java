@@ -24,13 +24,23 @@ public class JwtUtil {
         return generateToken(phone, version, null);
     }
     public String generateToken(String phone, long version, Long userId) {
-        return Jwts.builder().subject(phone).claim("sv", version).claim("uid", userId).issuedAt(new Date())
+        return generateToken(phone,version,userId,null);
+    }
+    public String generateToken(vn.thoxay.entity.User user) {
+        return generateToken(user.getPhoneNumber(),user.getSecurityVersion(),user.getId(),user.getFirebaseAuthTime());
+    }
+    private String generateToken(String phone,long version,Long userId,Long firebaseAuthTime) {
+        return Jwts.builder().subject(phone).claim("sv", version).claim("uid", userId).claim("fa",firebaseAuthTime).issuedAt(new Date())
             .expiration(new Date(System.currentTimeMillis() + expirationMs)).signWith(key).compact();
     }
     public String extractPhone(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().getSubject();
     }
     public long expiresInSeconds() { return expirationMs / 1000; }
+    public long firebaseAuthTime(String token) {
+        Number time=Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("fa",Number.class);
+        return time==null?0:time.longValue();
+    }
     public long securityVersion(String token) {
         Number version = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload().get("sv", Number.class);
         return version == null ? 0 : version.longValue();

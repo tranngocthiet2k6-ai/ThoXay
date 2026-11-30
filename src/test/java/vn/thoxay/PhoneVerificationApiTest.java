@@ -52,13 +52,13 @@ class PhoneVerificationApiTest {
         assertThatThrownBy(()->realGateway.requireConfigured()).isInstanceOf(vn.thoxay.exception.ApiException.class)
             .satisfies(error->assertThat(((vn.thoxay.exception.ApiException)error).getStatus().value()).isEqualTo(503));
     }
-    @Test void signupRequiresVerifiedOneTimePhoneProofBeforeIssuingJwt()throws Exception{
+    @Test void signupRequiresVerifiedEmailAndDoesNotClaimTheContactPhoneIsVerified()throws Exception{
         var body=new HashMap<String,Object>(Map.of("phoneNumber","0901234501","password","Password123","fullName","OTP QA","role","ROLE_WORKER"));
         mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
         assertThat(users.findByPhoneNumber("0901234501")).isEmpty();
-        var id=PhoneVerificationFixtures.proof(phones,"0901234501","REGISTER",null);body.put("verificationId",id);
-        mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isCreated()).andExpect(jsonPath("$.phoneVerified").value(true));
-        body.put("phoneNumber","0901234502");mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isBadRequest());
+        body.put("firebaseIdToken","qa-email:phone-test@example.invalid");
+        mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isCreated()).andExpect(jsonPath("$.phoneVerified").value(false)).andExpect(jsonPath("$.emailVerified").value(true));
+        body.put("phoneNumber","0901234502");mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(body))).andExpect(status().isConflict());
         assertThat(users.findByPhoneNumber("0901234502")).isEmpty();
     }
     @Test void wrongCodeAttemptsPersistAndExhaustedChallengeCannotBeUsed()throws Exception{

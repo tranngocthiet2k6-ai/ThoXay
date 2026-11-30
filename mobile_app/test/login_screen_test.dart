@@ -11,7 +11,7 @@ void main() {
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pump();
-    expect(find.text('Nhập số điện thoại hợp lệ'), findsOneWidget);
+    expect(find.text('Nhập email hoặc số điện thoại hợp lệ'), findsOneWidget);
     expect(find.text('Mật khẩu ít nhất 8 ký tự'), findsOneWidget);
     api.dispose();
   });

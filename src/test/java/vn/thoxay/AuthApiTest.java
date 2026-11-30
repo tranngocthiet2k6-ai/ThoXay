@@ -24,7 +24,7 @@ class AuthApiTest {
           {"phoneNumber":"0911111111","password":"password123","fullName":"Nguyễn Văn A","role":"ROLE_WORKER"}
           """;
         var registration=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(body);
-        registration.put("verificationId",PhoneVerificationFixtures.proof(phones,"0911111111","REGISTER",null).toString());
+        registration.put("firebaseIdToken","qa-email:worker@example.invalid");
         body=registration.toString();
         var result = mvc.perform(post("/api/auth/register").contentType("application/json").content(body))
             .andExpect(status().isCreated()).andExpect(jsonPath("role").value("ROLE_WORKER"))
@@ -36,7 +36,9 @@ class AuthApiTest {
             .andExpect(status().isBadRequest());
         mvc.perform(post("/api/auth/login").contentType("application/json").content("""
           {"phoneNumber":"0911111111","password":"password123"}
-          """)).andExpect(status().isOk()).andExpect(jsonPath("token").isString());
+          """)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/email-login").contentType("application/json").content("{\"firebaseIdToken\":\"qa-email:worker@example.invalid\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("emailVerified").value(true));
         mvc.perform(post("/api/auth/login").contentType("application/json").content("""
           {"phoneNumber":"0911111111","password":"wrong-password"}
           """)).andExpect(status().isUnauthorized());

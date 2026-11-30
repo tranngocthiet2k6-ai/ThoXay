@@ -7,11 +7,14 @@ class AuthSession {
     required this.role,
     required this.expiresAt,
     this.phoneVerified = false,
+    this.email,
+    this.emailVerified = false,
   });
   final String token, fullName, phoneNumber, role;
   final int userId;
   final DateTime expiresAt;
-  final bool phoneVerified;
+  final bool phoneVerified, emailVerified;
+  final String? email;
   factory AuthSession.fromJson(Map<String, dynamic> json) => AuthSession(
     token: json['token'] as String,
     userId: (json['userId'] as num).toInt(),
@@ -19,6 +22,8 @@ class AuthSession {
     phoneNumber: json['phoneNumber'] as String,
     role: json['role'] as String,
     phoneVerified: json['phoneVerified'] == true,
+    email: json['email'] as String?,
+    emailVerified: json['emailVerified'] == true,
     expiresAt: json['expiresAt'] != null
         ? DateTime.parse(json['expiresAt'] as String)
         : DateTime.now().add(
@@ -32,6 +37,8 @@ class AuthSession {
     'phoneNumber': phoneNumber,
     'role': role,
     'phoneVerified': phoneVerified,
+    'email': email,
+    'emailVerified': emailVerified,
     'expiresAt': expiresAt.toIso8601String(),
   };
 }

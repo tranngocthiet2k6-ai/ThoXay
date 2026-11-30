@@ -12,6 +12,7 @@ import 'package:tho_xay_mobile/widgets/phone_verification_notice.dart';
 import 'package:tho_xay_mobile/models/models.dart';
 
 import 'support/fake_phone_verification.dart';
+import 'support/fake_email_verification.dart';
 
 class OtpApi extends ApiService with FakePhoneVerification {
   String? resetPhone, resetValue;
@@ -218,11 +219,12 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     api.dispose();
   });
-  test('registration sends only a verified proof and persists phone verification status', () async {
+  test('registration sends email proof and persists the verified email separately from contact phone', () async {
     SharedPreferences.setMockInitialValues({});
     final paths = <String>[];
     Map<String, dynamic>? registration;
     final api = ApiService(
+      emailAuth: TestEmailAuth(),
       phoneAuth: TestPhoneAuth(),
       baseUrl: 'http://localhost:8080',
       client: MockClient((request) async {
@@ -242,7 +244,9 @@ void main() {
               'phoneNumber': '0901234567',
               'role': 'ROLE_WORKER',
               'expiresIn': 3600,
-              'phoneVerified': true,
+              'phoneVerified': false,
+              'email': 'qa@example.invalid',
+              'emailVerified': true,
             }),
             201,
           );
@@ -256,32 +260,20 @@ void main() {
         );
       }),
     );
-    await api.startPhoneVerification('0901234567', 'REGISTER');
-    await api.checkPhoneVerification(
-      '00000000-0000-0000-0000-000000000001',
-      '123456',
-      '0901234567',
-      'REGISTER',
-    );
+    await api.startEmailVerification('qa@example.invalid', 'Password123');
+    await api.confirmEmailVerification();
     await api.register(
       fullName: 'QA',
       phoneNumber: '0901234567',
       password: 'Password123',
       role: 'ROLE_WORKER',
     );
-    expect(
-      registration!['verificationId'],
-      '00000000-0000-0000-0000-000000000001',
-    );
-    expect(api.session!.phoneVerified, isTrue);
+    expect(registration!['firebaseIdToken'], 'qa-email-token');
+    expect(api.session!.emailVerified, isTrue);
     final restored = ApiService();
     await restored.restoreSession();
-    expect(restored.session!.phoneVerified, isTrue);
-    expect(paths, [
-      '/api/auth/phone-verifications',
-      '/api/auth/phone-verifications/check',
-      '/api/auth/register',
-    ]);
+    expect(restored.session!.emailVerified, isTrue);
+    expect(paths, ['/api/auth/register']);
     api.dispose();
     restored.dispose();
   });

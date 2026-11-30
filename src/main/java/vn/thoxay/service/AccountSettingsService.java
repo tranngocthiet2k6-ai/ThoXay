@@ -27,6 +27,7 @@ public class AccountSettingsService {
     private final JwtUtil jwt;
     private final vn.thoxay.auth.PhoneVerificationService phones;
     private final jakarta.persistence.EntityManager em;
+    private final vn.thoxay.auth.EmailIdentityVerifier emails;
     private User locked() {
         User user = current.get();
         em.refresh(user, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
@@ -39,10 +40,12 @@ public class AccountSettingsService {
     }
     private AuthResponse session(User user) {
         users.saveAndFlush(user);
-        return AuthResponse.of(jwt.generateToken(user.getPhoneNumber(), user.getSecurityVersion(), user.getId()), jwt.expiresInSeconds(), user);
+        return AuthResponse.of(jwt.generateToken(user), jwt.expiresInSeconds(), user);
     }
     @Transactional public AuthResponse password(PasswordRequest request) {
-        User user = locked(); confirm(user, request.currentPassword());
+        User user = locked();
+        if(user.getEmail()!=null) throw new ApiException(HttpStatus.BAD_REQUEST,"Hãy đổi mật khẩu bằng email trong ứng dụng.");
+        confirm(user, request.currentPassword());
         String password = request.newPassword();
         if (password.getBytes(StandardCharsets.UTF_8).length > 72 || !password.matches("(?s).*[\\p{L}].*") || !password.matches("(?s).*[0-9].*"))
             throw new ApiException(HttpStatus.BAD_REQUEST, "Mật khẩu cần ít nhất 8 ký tự, có chữ và số, tối đa 72 byte UTF-8");
@@ -52,11 +55,18 @@ public class AccountSettingsService {
         return session(user);
     }
     @Transactional public AuthResponse phone(PhoneRequest request) {
-        User user = locked(); confirm(user, request.currentPassword());
+        User user = locked();
+        if(user.getEmail()!=null) {
+            var identity=emails.verify(request.firebaseIdToken());
+            if(!identity.uid().equals(user.getFirebaseUid())||!identity.email().equals(user.getEmail()))
+                throw new ApiException(HttpStatus.UNAUTHORIZED,"Hãy xác nhận bằng email của tài khoản hiện tại.");
+            vn.thoxay.auth.PhoneVerificationService.phone(request.phoneNumber());
+            user.setFirebaseAuthTime(identity.authenticatedAt());
+        } else confirm(user, request.currentPassword());
         if (request.phoneNumber().equals(user.getPhoneNumber())) return session(user);
         if (users.existsByPhoneNumber(request.phoneNumber())) throw new ApiException(HttpStatus.CONFLICT, "Số điện thoại đã được đăng ký");
-        phones.consume(request.verificationId(),request.phoneNumber(),"CHANGE_PHONE",user.getId());
-        user.setPhoneVerified(true);
+        if(user.getEmail()==null) phones.consume(request.verificationId(),request.phoneNumber(),"CHANGE_PHONE",user.getId());
+        user.setPhoneVerified(user.getEmail()==null);
         user.setPhoneNumber(request.phoneNumber()); user.setSecurityVersion(user.getSecurityVersion() + 1);
         devices.deleteByUserId(user.getId());
         return session(user);

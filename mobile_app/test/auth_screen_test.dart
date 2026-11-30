@@ -11,9 +11,9 @@ import 'package:tho_xay_mobile/widgets/auth_forms.dart';
 import 'package:tho_xay_mobile/widgets/auth_shell.dart';
 import 'package:tho_xay_mobile/widgets/brand_logo.dart';
 
-import 'support/fake_phone_verification.dart';
+import 'support/fake_email_verification.dart';
 
-class _AuthApi extends ApiService with FakePhoneVerification {
+class _AuthApi extends ApiService with FakeEmailVerification {
   final logins = <({String phone, String password})>[];
   final registrations =
       <({String name, String phone, String password, String role})>[];
@@ -64,7 +64,8 @@ void main() {
   Future<void> fillRegistration(WidgetTester tester) async {
     for (final entry in [
       ('Họ và tên', 'Trần Ngọc Thiết'),
-      ('Số điện thoại', '0900000003'),
+      ('Email', 'worker@example.invalid'),
+      ('Số điện thoại liên lạc', '0900000003'),
       ('Mật khẩu', 'password123'),
       ('Nhập lại mật khẩu', 'password123'),
     ]) {
@@ -163,11 +164,11 @@ void main() {
       final api = _AuthApi();
       await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
       await tester.pumpAndSettle();
-      await tester.enterText(field('Số điện thoại'), '0900000003');
+      await tester.enterText(field('Email hoặc số điện thoại'), '0900000003');
       final phoneFocus = tester
           .widget<EditableText>(
             find.descendant(
-              of: field('Số điện thoại'),
+              of: field('Email hoặc số điện thoại'),
               matching: find.byType(EditableText),
             ),
           )
@@ -184,7 +185,10 @@ void main() {
       await tester.tap(tab('Đăng nhập'));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(field('Số điện thoại')).controller!.text,
+        tester
+            .widget<TextFormField>(field('Email hoặc số điện thoại'))
+            .controller!
+            .text,
         '0900000003',
       );
       await choose(tester, 'Đăng ký');
@@ -221,7 +225,7 @@ void main() {
       ..rejectLogin = true;
     await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
     await tester.pumpAndSettle();
-    await tester.enterText(field('Số điện thoại'), '0900000003');
+    await tester.enterText(field('Email hoặc số điện thoại'), '0900000003');
     await tester.enterText(field('Mật khẩu'), 'password123');
     final submit = find.byType(FilledButton);
     await tester.ensureVisible(submit);
@@ -258,12 +262,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       expect(api.registrations, isEmpty);
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Mã OTP'),
-        '123456',
-      );
-      await tester.tap(find.text('Xác minh'));
-      await tester.pump();
+      await tester.tap(find.text('Tôi đã xác minh'));
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(tab('Đăng nhập'));
       await tester.pump(const Duration(milliseconds: 300));

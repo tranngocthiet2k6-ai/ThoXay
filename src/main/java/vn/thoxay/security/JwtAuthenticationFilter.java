@@ -20,6 +20,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtUtil jwt;
     private final CustomUserDetailsService users;
     private final ObjectMapper json;
+    private final vn.thoxay.auth.EmailIdentityVerifier emails;
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
@@ -44,8 +45,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     throw new IllegalArgumentException("Phiên đăng nhập đã bị thu hồi");
                 }
                 var authentication = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+                if (user instanceof CustomUserDetailsService.AccountDetails account && account.firebaseUid != null
+                    && !emails.sessionValid(account.firebaseUid,account.email,jwt.firebaseAuthTime(header.substring(7))))
+                    throw new IllegalArgumentException("Phiên đăng nhập đã bị thu hồi");
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (vn.thoxay.exception.ApiException e) {
+                response.setStatus(e.getStatus().value());response.setContentType("application/json;charset=UTF-8");
+                json.writeValue(response.getWriter(),Map.of("status",e.getStatus().value(),"message",e.getMessage()));return;
             } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
                 SecurityContextHolder.clearContext();
             }

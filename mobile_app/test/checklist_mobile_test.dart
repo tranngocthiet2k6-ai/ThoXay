@@ -263,7 +263,7 @@ void main() {
       await tester.tap(find.text('Quên mật khẩu?'));
       await tester.pumpAndSettle();
       expect(find.text('Khôi phục mật khẩu'), findsOneWidget);
-      expect(find.text('Nhận OTP & đặt lại mật khẩu'), findsOneWidget);
+      expect(find.text('Gửi liên kết'), findsOneWidget);
       expect(api.logins, 0);
       await tester.pumpWidget(const SizedBox());
       api.dispose();

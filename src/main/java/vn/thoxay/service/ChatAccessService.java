@@ -16,6 +16,7 @@ public class ChatAccessService {
     private final JobRepository jobs;
     private final JobApplicationRepository applications;
     private final JwtUtil jwt;
+    private final vn.thoxay.auth.EmailIdentityVerifier emails;
 
     public record Conversation(Long jobId, Long contractorId, Long workerId) { }
     public record Subscription(Long userId, Long peerId, Conversation conversation) { }
@@ -30,6 +31,8 @@ public class ChatAccessService {
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Không tìm thấy tài khoản"));
         if (actor.getSecurityVersion() != jwt.securityVersion(token) || !jwt.belongsTo(token, actor.getId()))
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Phiên đăng nhập đã bị thu hồi");
+        if (actor.getFirebaseUid()!=null && !emails.sessionValid(actor.getFirebaseUid(),actor.getEmail(),jwt.firebaseAuthTime(token)))
+            throw new ApiException(HttpStatus.UNAUTHORIZED,"Phiên đăng nhập đã bị thu hồi");
         Job job = jobs.findById(jobId).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Công trình không tồn tại"));
         return new Subscription(actor.getId(), peerId, authorize(actor, job, peerId));
     }
