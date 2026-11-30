@@ -41,19 +41,23 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Build release APK
+      - name: Check Android packaging helpers
+        run: node --test ../scripts/android-release.test.mjs
+
+      - name: Prepare Firebase Android configuration
         env:
           FIREBASE_ANDROID_CONFIG_BASE64: ${{ secrets.FIREBASE_ANDROID_CONFIG_BASE64 }}
-        run: |
-          if [ -n "$FIREBASE_ANDROID_CONFIG_BASE64" ]; then
-            printf '%s' "$FIREBASE_ANDROID_CONFIG_BASE64" | base64 --decode > android/app/google-services.json
-          fi
-          flutter build apk --release --dart-define=API_BASE_URL=https://thoxay-api-52-62-110-176.sslip.io
+        run: node ../scripts/android-release.mjs prepare-firebase
+
+      - name: Build release APK
+        env:
+          THOXAY_UNSIGNED_RELEASE: 'true'
+        run: flutter build apk --release --dart-define=API_BASE_URL=https://thoxay-api-52-62-110-176.sslip.io
 
       - name: Upload release APK
         uses: actions/upload-artifact@v7
         with:
-          name: tho-xay-release-apk
+          name: tho-xay-unsigned-apk-sign-locally
           path: mobile_app/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 30

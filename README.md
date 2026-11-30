@@ -48,7 +48,14 @@ Tài khoản cũ có `phone_verified=false` phải xác minh trước khi đăng
    Web dùng reCAPTCHA của Firebase; kiểm tra trên domain đã được cho phép.
 4. Android: đăng ký package `vn.thoxay.tho_xay_mobile`, thêm SHA-1/SHA-256 của
    đúng khóa ký APK, đặt `google-services.json` tại `mobile_app/android/app/`.
-   CI nhận cấu hình qua secret `FIREBASE_ANDROID_CONFIG_BASE64` hiện có.
+   CI chỉ nhận cấu hình client qua secret `FIREBASE_ANDROID_CONFIG_BASE64` và
+   tạo artifact `tho-xay-unsigned-apk-sign-locally`. Khóa ký và mật khẩu giữ
+   trên máy ký, trong keystore cùng `android/key.properties` bị Git bỏ qua.
+   Sau khi tải artifact, đặt `ANDROID_HOME` tới SDK có Build Tools rồi chạy
+   `node scripts/android-release.mjs sign DUONG_DAN_APK_CHUA_KY`.
+   Script căn chỉnh APK, ký tại máy và kiểm tra chứng chỉ trùng SHA đã đăng ký;
+   file cài đặt là `mobile_app/build/app/outputs/flutter-apk/ThoXay-Firebase.apk`.
+   Thêm cả SHA-1/SHA-256 của khóa này vào Firebase và giữ bản sao khóa ký ở nơi riêng.
    iOS cần Firebase app cùng bundle ID, GoogleService-Info.plist và cấu hình
    APNs/reCAPTCHA theo hướng dẫn Firebase. Kiểm tra SMS trên thiết bị thật.
 

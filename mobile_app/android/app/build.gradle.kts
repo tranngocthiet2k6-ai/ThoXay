@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -6,6 +8,12 @@ plugins {
 
 if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
+}
+
+val releasePropertiesFile = rootProject.file("key.properties")
+val releaseProperties = Properties()
+if (releasePropertiesFile.exists()) {
+    releasePropertiesFile.inputStream().use { releaseProperties.load(it) }
 }
 
 android {
@@ -32,10 +40,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releasePropertiesFile.exists()) {
+            create("configuredRelease") {
+                storeFile = rootProject.file(releaseProperties.getProperty("storeFile"))
+                storeType = releaseProperties.getProperty("storeType", "PKCS12")
+                storePassword = releaseProperties.getProperty("storePassword")
+                keyAlias = releaseProperties.getProperty("keyAlias")
+                keyPassword = releaseProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Local demo builds use the debug key; Play Store distribution needs a private upload key.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI produces an unsigned artifact; the release key stays on the signing machine.
+            signingConfig = if (providers.environmentVariable("THOXAY_UNSIGNED_RELEASE").orNull == "true") null
+                else signingConfigs.getByName(if (releasePropertiesFile.exists()) "configuredRelease" else "debug")
         }
     }
 }
