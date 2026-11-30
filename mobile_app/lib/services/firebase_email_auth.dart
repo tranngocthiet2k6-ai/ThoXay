@@ -3,9 +3,11 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'api_service.dart';
 import 'firebase_auth_client.dart';
 
+enum EmailVerificationStatus { sent, alreadyVerified }
+
 abstract class EmailAuthClient {
-  Future<void> start(String email, String password);
-  Future<void> resend();
+  Future<EmailVerificationStatus> start(String email, String password);
+  Future<EmailVerificationStatus> resend();
   Future<String> confirm();
   Future<String> login(String email, String password);
   Future<void> resetPassword(String email);
@@ -36,32 +38,42 @@ class FirebaseEmailAuthClient extends EmailAuthClient {
   }
 
   @override
-  Future<void> start(String email, String password) => _run(() async {
-    final auth = await _client();
-    await auth.signOut();
-    try {
-      await auth.createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (e) {
-      if (e.code != 'email-already-in-use') rethrow;
-      await auth.signInWithEmailAndPassword(email: email, password: password);
-    }
-    if (!auth.currentUser!.emailVerified) {
-      await auth.currentUser!.sendEmailVerification();
-    }
-  });
+  Future<EmailVerificationStatus> start(String email, String password) => _run(
+    () async {
+      final auth = await _client();
+      await auth.signOut();
+      try {
+        await auth.createUserWithEmailAndPassword(
+          email: email,
+          password: password,
+        );
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'email-already-in-use') rethrow;
+        await auth.signInWithEmailAndPassword(email: email, password: password);
+      }
+      if (!auth.currentUser!.emailVerified) {
+        await auth.currentUser!.sendEmailVerification();
+        return EmailVerificationStatus.sent;
+      }
+      return EmailVerificationStatus.alreadyVerified;
+    },
+  );
   @override
-  Future<void> resend() => _run(() async {
+  Future<EmailVerificationStatus> resend() => _run(() async {
     final user = (await _client()).currentUser;
     if (user == null) {
       throw const ApiException('Hãy đóng cửa sổ này rồi đăng ký lại.');
     }
     await user.reload();
-    if (!(await _client()).currentUser!.emailVerified) {
-      await (await _client()).currentUser!.sendEmailVerification();
+    final refreshed = (await _client()).currentUser;
+    if (refreshed == null) {
+      throw const ApiException('Phiên đăng nhập đã hết hạn. Hãy đăng ký lại.');
     }
+    if (!refreshed.emailVerified) {
+      await refreshed.sendEmailVerification();
+      return EmailVerificationStatus.sent;
+    }
+    return EmailVerificationStatus.alreadyVerified;
   });
   @override
   Future<String> confirm() => _run(() async {

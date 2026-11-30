@@ -4,9 +4,13 @@ import 'package:tho_xay_mobile/services/firebase_email_auth.dart';
 mixin FakeEmailVerification on ApiService {
   bool emailReady = true;
   @override
-  Future<void> startEmailVerification(String email, String password) async {}
+  Future<EmailVerificationStatus> startEmailVerification(
+    String email,
+    String password,
+  ) async => EmailVerificationStatus.sent;
   @override
-  Future<void> resendVerificationEmail() async {}
+  Future<EmailVerificationStatus> resendVerificationEmail() async =>
+      EmailVerificationStatus.sent;
   @override
   Future<void> confirmEmailVerification() async {
     if (!emailReady) throw const ApiException('Email chưa được xác minh');
@@ -18,9 +22,11 @@ mixin FakeEmailVerification on ApiService {
 
 class TestEmailAuth extends EmailAuthClient {
   @override
-  Future<void> start(String email, String password) async {}
+  Future<EmailVerificationStatus> start(String email, String password) async =>
+      EmailVerificationStatus.sent;
   @override
-  Future<void> resend() async {}
+  Future<EmailVerificationStatus> resend() async =>
+      EmailVerificationStatus.sent;
   @override
   Future<String> confirm() async => 'qa-email-token';
   @override

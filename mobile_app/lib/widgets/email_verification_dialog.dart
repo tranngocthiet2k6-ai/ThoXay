@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
+import '../services/firebase_email_auth.dart';
 
 bool validEmail(String value) =>
     value.trim().length <= 254 &&
@@ -41,7 +42,11 @@ class EmailVerificationDialog extends StatefulWidget {
 }
 
 class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
-  bool _busy = true, _sent = false;
+  bool _busy = true;
+  EmailVerificationStatus? _status;
+  bool get _sent => _status != null;
+  bool get _alreadyVerified =>
+      _status == EmailVerificationStatus.alreadyVerified;
   String? _error;
   int _cooldown = 0;
   Timer? _timer;
@@ -76,15 +81,21 @@ class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
       _error = null;
     });
     try {
-      if (_sent) {
-        await widget.api.resendVerificationEmail();
-      } else {
-        await widget.api.startEmailVerification(widget.email, widget.password);
-      }
+      final status = _sent
+          ? await widget.api.resendVerificationEmail()
+          : await widget.api.startEmailVerification(
+              widget.email,
+              widget.password,
+            );
       if (mounted) {
         setState(() {
-          _sent = true;
-          _countdown();
+          _status = status;
+          if (status == EmailVerificationStatus.sent) {
+            _countdown();
+          } else {
+            _timer?.cancel();
+            _cooldown = 0;
+          }
         });
       }
     } on ApiException catch (e) {
@@ -113,7 +124,7 @@ class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: AlertDialog(
-      title: const Text('Xác minh email'),
+      title: Text(_alreadyVerified ? 'Email đã xác minh' : 'Xác minh email'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -122,13 +133,15 @@ class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
             SelectableText(widget.email),
             const SizedBox(height: 16),
             Text(
-              _sent
+              _alreadyVerified
+                  ? 'Email này đã được xác minh trước đó. Bấm Tiếp tục đăng ký để hoàn tất thông tin tài khoản.'
+                  : _sent
                   ? 'Mở thư từ Thợ Xây / Firebase và bấm liên kết xác minh. Sau đó quay lại đây để hoàn tất đăng ký.'
                   : (_busy
-                        ? 'Đang gửi email xác minh…'
+                        ? 'Đang kiểm tra email…'
                         : 'Chưa gửi được email xác minh.'),
             ),
-            if (_sent) ...[
+            if (_sent && !_alreadyVerified) ...[
               const SizedBox(height: 12),
               const Text(
                 'Không cần nhập mã OTP. Nếu chưa thấy thư, kiểm tra mục Spam / Thư rác.',
@@ -142,12 +155,13 @@ class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
               ),
             ],
             const SizedBox(height: 12),
-            TextButton(
-              onPressed: _busy || _cooldown > 0 ? null : _send,
-              child: Text(
-                _cooldown > 0 ? 'Gửi lại sau ${_cooldown}s' : 'Gửi lại email',
+            if (!_alreadyVerified)
+              TextButton(
+                onPressed: _busy || _cooldown > 0 ? null : _send,
+                child: Text(
+                  _cooldown > 0 ? 'Gửi lại sau ${_cooldown}s' : 'Gửi lại email',
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -158,7 +172,13 @@ class _EmailVerificationDialogState extends State<EmailVerificationDialog> {
         ),
         FilledButton(
           onPressed: _busy || !_sent ? null : _confirm,
-          child: Text(_busy ? 'Đang xử lý…' : 'Tôi đã xác minh'),
+          child: Text(
+            _busy
+                ? 'Đang xử lý…'
+                : _alreadyVerified
+                ? 'Tiếp tục đăng ký'
+                : 'Tôi đã xác minh',
+          ),
         ),
       ],
     ),

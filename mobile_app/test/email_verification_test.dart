@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tho_xay_mobile/services/api_service.dart';
+import 'package:tho_xay_mobile/services/firebase_email_auth.dart';
 import 'package:tho_xay_mobile/widgets/email_verification_dialog.dart';
 import 'package:tho_xay_mobile/screens/auth_screen.dart';
 import 'package:tho_xay_mobile/theme/app_theme.dart';
@@ -14,13 +15,59 @@ import 'support/fake_email_verification.dart';
 
 class EmailApi extends ApiService with FakeEmailVerification {
   bool failSend = false;
+  bool emailWasVerifiedBefore = false;
+  int confirmationChecks = 0;
   @override
-  Future<void> startEmailVerification(String email, String password) async {
-    if (failSend) throw const ApiException('Không kết nối được dịch vụ email');
+  Future<void> confirmEmailVerification() async {
+    confirmationChecks++;
+    await super.confirmEmailVerification();
   }
+
+  @override
+  Future<EmailVerificationStatus> startEmailVerification(
+    String email,
+    String password,
+  ) async {
+    if (failSend) throw const ApiException('Không kết nối được dịch vụ email');
+    return emailWasVerifiedBefore
+        ? EmailVerificationStatus.alreadyVerified
+        : EmailVerificationStatus.sent;
+  }
+
+  @override
+  Future<EmailVerificationStatus> resendVerificationEmail() async => emailReady
+      ? EmailVerificationStatus.alreadyVerified
+      : EmailVerificationStatus.sent;
 }
 
 void main() {
+  testWidgets('already verified email explains why no new email is sent', (
+    tester,
+  ) async {
+    final api = EmailApi()..emailWasVerifiedBefore = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EmailVerificationDialog(
+          api: api,
+          email: 'qa@example.invalid',
+          password: 'Password123',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Email này đã được xác minh'), findsOneWidget);
+    expect(find.text('Gửi lại email'), findsNothing);
+    expect(find.textContaining('Gửi lại sau'), findsNothing);
+    expect(find.text('Tiếp tục đăng ký'), findsOneWidget);
+    api.emailReady = false;
+    await tester.tap(find.text('Tiếp tục đăng ký'));
+    await tester.pumpAndSettle();
+    expect(api.confirmationChecks, 1);
+    expect(find.text('Email chưa được xác minh'), findsOneWidget);
+    expect(find.byType(EmailVerificationDialog), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    api.dispose();
+  });
   testWidgets(
     'email verification never offers OTP or approves an unverified email',
     (tester) async {
@@ -52,6 +99,31 @@ void main() {
       await tester.tap(find.text('Tôi đã xác minh'));
       await tester.pumpAndSettle();
       expect(find.byType(EmailVerificationDialog), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
+  testWidgets(
+    'resend detects that the email link was already used and stops the countdown',
+    (tester) async {
+      final api = EmailApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EmailVerificationDialog(
+            api: api,
+            email: 'qa@example.invalid',
+            password: 'Password123',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gửi lại email'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Email này đã được xác minh'), findsOneWidget);
+      expect(find.textContaining('Gửi lại sau'), findsNothing);
+      expect(find.text('Gửi lại email'), findsNothing);
       await tester.pumpWidget(const SizedBox());
       api.dispose();
     },
@@ -135,6 +207,15 @@ void main() {
           await capture('register', AuthScreen(api: api, initialTab: 1));
           await capture(
             'verify',
+            EmailVerificationDialog(
+              api: api,
+              email: 'worker@example.invalid',
+              password: 'Password123',
+            ),
+          );
+          api.emailWasVerifiedBefore = true;
+          await capture(
+            'verified',
             EmailVerificationDialog(
               api: api,
               email: 'worker@example.invalid',

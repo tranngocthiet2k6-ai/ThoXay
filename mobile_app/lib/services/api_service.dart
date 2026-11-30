@@ -42,9 +42,12 @@ class ApiService extends ChangeNotifier {
   late final PhoneAuthClient _phoneAuth;
   late final EmailAuthClient _emailAuth;
   String? _emailProof;
-  Future<void> startEmailVerification(String email, String password) =>
-      _emailAuth.start(email, password);
-  Future<void> resendVerificationEmail() => _emailAuth.resend();
+  Future<EmailVerificationStatus> startEmailVerification(
+    String email,
+    String password,
+  ) => _emailAuth.start(email, password);
+  Future<EmailVerificationStatus> resendVerificationEmail() =>
+      _emailAuth.resend();
   Future<void> confirmEmailVerification() async {
     _emailProof = await _emailAuth.confirm();
   }
