@@ -63,7 +63,7 @@ void main() {
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
-      expect(find.text('Nhập email hợp lệ'), findsOneWidget);
+      expect(find.text('Nhập email hoặc số điện thoại hợp lệ'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       api.dispose();

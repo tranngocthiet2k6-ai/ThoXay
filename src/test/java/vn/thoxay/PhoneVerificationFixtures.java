@@ -5,6 +5,12 @@ import vn.thoxay.auth.*;
 import java.util.UUID;
 @TestConfiguration
 public class PhoneVerificationFixtures {
+    @Bean @Primary FirebasePasswordClient testPasswordGateway(){
+        var client=org.mockito.Mockito.mock(FirebasePasswordClient.class);
+        org.mockito.Mockito.when(client.signIn(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.anyString()))
+            .thenAnswer(call->{if(!"Password123".equals(call.getArgument(1)))throw new org.springframework.security.authentication.BadCredentialsException("Invalid credentials");return "qa-email:"+call.getArgument(0);});
+        return client;
+    }
     @Bean @Primary EmailIdentityVerifier testEmailGateway(java.time.Clock clock){return new EmailIdentityVerifier(){
         @Override public Identity verify(String token){
             if(token==null||!token.startsWith("qa-email:")||!token.contains("@"))throw new vn.thoxay.exception.ApiException(org.springframework.http.HttpStatus.UNAUTHORIZED,"Email proof rejected");

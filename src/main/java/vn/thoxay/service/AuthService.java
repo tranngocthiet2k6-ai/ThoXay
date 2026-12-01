@@ -25,6 +25,7 @@ public class AuthService {
     private final vn.thoxay.security.CurrentUser current;
     private final jakarta.persistence.EntityManager em;
     private final vn.thoxay.auth.EmailIdentityVerifier emails;
+    private final vn.thoxay.auth.FirebasePasswordClient passwords;
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -49,11 +50,22 @@ public class AuthService {
         users.saveAndFlush(user);
         return response(user);
     }
-    public AuthResponse login(LoginRequest request) {
-        users.findByPhoneNumber(request.phoneNumber()).ifPresent(user -> {
+    @Transactional public AuthResponse login(LoginRequest request) {
+        var account = users.findByPhoneNumber(request.phoneNumber());
+        if (account.isPresent()) {
+            var user = account.get();
             if (!user.isActive()) throw new AccountLockedException();
-            if (user.getEmail() != null) throw new BadCredentialsException("Hãy đăng nhập bằng email");
-        });
+            if (user.getEmail() != null) {
+                var identity = emails.verify(passwords.signIn(user.getEmail(), request.password()));
+                em.refresh(user,jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+                if (!user.isActive()) throw new AccountLockedException();
+                if (!request.phoneNumber().equals(user.getPhoneNumber()) || !user.isEmailVerified()
+                    || !identity.uid().equals(user.getFirebaseUid()) || !identity.email().equals(user.getEmail()))
+                    throw new BadCredentialsException("Sai email, số điện thoại hoặc mật khẩu");
+                user.setFirebaseAuthTime(identity.authenticatedAt());
+                return response(user);
+            }
+        }
         try {
             manager.authenticate(new UsernamePasswordAuthenticationToken(request.phoneNumber(), request.password()));
         } catch (DisabledException e) {

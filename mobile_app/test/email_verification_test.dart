@@ -190,9 +190,11 @@ void main() {
             );
             await tester.pumpAndSettle();
             if (legacy) {
-              final choice = find.text('Tài khoản cũ: đăng nhập bằng SĐT');
-              await tester.ensureVisible(choice);
-              await tester.tap(choice);
+              final field = find.widgetWithText(
+                TextFormField,
+                'Email hoặc số điện thoại',
+              );
+              await tester.enterText(field, '0900000003');
               await tester.pumpAndSettle();
             }
             expect(tester.takeException(), isNull);
@@ -215,7 +217,7 @@ void main() {
           }
 
           await capture('login', AuthScreen(api: api));
-          await capture('legacy-login', AuthScreen(api: api), legacy: true);
+          await capture('phone-login', AuthScreen(api: api), legacy: true);
           await capture('register', AuthScreen(api: api, initialTab: 1));
           await capture(
             'verify',

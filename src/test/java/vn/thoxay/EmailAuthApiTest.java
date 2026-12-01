@@ -24,10 +24,11 @@ class EmailAuthApiTest {
             .andExpect(status().isCreated()).andExpect(jsonPath("emailVerified").value(true)).andExpect(jsonPath("phoneVerified").value(false)).andReturn();
         return json.readTree(result.getResponse().getContentAsString()).get("token").asText();
     }
-    @Test void verifiedEmailCreatesAccountAndContactPhoneCannotBypassEmailLogin()throws Exception{
+    @Test void sameVerifiedAccountAcceptsEmailAndPhoneWithTheFirebasePassword()throws Exception{
         String token=register("0908888101","worker1@example.invalid");
         mvc.perform(get("/api/users/me").header("Authorization","Bearer "+token)).andExpect(status().isOk());
-        mvc.perform(post("/api/auth/login").contentType("application/json").content("{\"phoneNumber\":\"0908888101\",\"password\":\"Password123\"}")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType("application/json").content("{\"phoneNumber\":\"0908888101\",\"password\":\"Password123\"}")).andExpect(status().isOk()).andExpect(jsonPath("email").value("worker1@example.invalid"));
+        mvc.perform(post("/api/auth/login").contentType("application/json").content("{\"phoneNumber\":\"0908888101\",\"password\":\"WrongPassword123\"}")).andExpect(status().isUnauthorized());
         mvc.perform(post("/api/auth/email-login").contentType("application/json").content("{\"firebaseIdToken\":\"qa-email:worker1@example.invalid\"}")).andExpect(status().isOk());
         var user=users.findByPhoneNumber("0908888101").orElseThrow();
         var withoutFirebaseTime=jwt.generateToken(user.getPhoneNumber(),user.getSecurityVersion(),user.getId());

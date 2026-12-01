@@ -53,42 +53,31 @@ class _Routes extends NavigatorObserver {
 }
 
 void main() {
-  testWidgets(
-    'new accounts use email and legacy phone login is a separate choice',
-    (tester) async {
-      final api = _AuthApi();
-      await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
-      await tester.pumpAndSettle();
-      final email = find.widgetWithText(TextFormField, 'Email');
-      expect(email, findsOneWidget);
-      await tester.enterText(email, '0900000003');
+  testWidgets('email and phone use the same login field', (tester) async {
+    final api = _AuthApi();
+    await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(
+      TextFormField,
+      'Email hoặc số điện thoại',
+    );
+    final submit = find.widgetWithText(FilledButton, 'Đăng nhập');
+    for (final identifier in ['0900000003', 'worker@example.invalid']) {
+      await tester.ensureVisible(field);
+      await tester.enterText(field, identifier);
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Mật khẩu'),
         'password123',
       );
-      final submit = find.widgetWithText(FilledButton, 'Đăng nhập');
       await tester.ensureVisible(submit);
       await tester.tap(submit);
       await tester.pumpAndSettle();
-      expect(find.text('Nhập email hợp lệ'), findsOneWidget);
-      expect(api.logins, isEmpty);
-      final legacy = find.text('Tài khoản cũ: đăng nhập bằng SĐT');
-      await tester.ensureVisible(legacy);
-      await tester.tap(legacy);
-      await tester.pumpAndSettle();
-      final phone = find.widgetWithText(
-        TextFormField,
-        'Số điện thoại tài khoản cũ',
-      );
-      await tester.enterText(phone, '0900000003');
-      await tester.ensureVisible(submit);
-      await tester.tap(submit);
-      await tester.pumpAndSettle();
-      expect(api.logins, [(phone: '0900000003', password: 'password123')]);
-      await tester.pumpWidget(const SizedBox());
-      api.dispose();
-    },
-  );
+      expect(api.logins.last, (phone: identifier, password: 'password123'));
+    }
+    expect(find.text('Tài khoản cũ: đăng nhập bằng SĐT'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    api.dispose();
+  });
   Finder tab(String text) =>
       find.descendant(of: find.byType(AuthTabs), matching: find.text(text));
   Finder field(String label) => find.widgetWithText(TextFormField, label);
@@ -200,11 +189,14 @@ void main() {
       final api = _AuthApi();
       await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
       await tester.pumpAndSettle();
-      await tester.enterText(field('Email'), 'worker@example.invalid');
+      await tester.enterText(
+        field('Email hoặc số điện thoại'),
+        'worker@example.invalid',
+      );
       final phoneFocus = tester
           .widget<EditableText>(
             find.descendant(
-              of: field('Email'),
+              of: field('Email hoặc số điện thoại'),
               matching: find.byType(EditableText),
             ),
           )
@@ -221,7 +213,10 @@ void main() {
       await tester.tap(tab('Đăng nhập'));
       await tester.pumpAndSettle();
       expect(
-        tester.widget<TextFormField>(field('Email')).controller!.text,
+        tester
+            .widget<TextFormField>(field('Email hoặc số điện thoại'))
+            .controller!
+            .text,
         'worker@example.invalid',
       );
       await choose(tester, 'Đăng ký');
@@ -258,7 +253,10 @@ void main() {
       ..rejectLogin = true;
     await tester.pumpWidget(MaterialApp(home: AuthScreen(api: api)));
     await tester.pumpAndSettle();
-    await tester.enterText(field('Email'), 'worker@example.invalid');
+    await tester.enterText(
+      field('Email hoặc số điện thoại'),
+      'worker@example.invalid',
+    );
     await tester.enterText(field('Mật khẩu'), 'password123');
     final submit = find.byType(FilledButton);
     await tester.ensureVisible(submit);
