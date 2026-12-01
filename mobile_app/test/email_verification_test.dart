@@ -189,6 +189,13 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
+            await tester.runAsync(
+              () => precacheImage(
+                const AssetImage('assets/branding/app_icon.png'),
+                key.currentContext!,
+              ),
+            );
+            await tester.pumpAndSettle();
             if (legacy) {
               final field = find.widgetWithText(
                 TextFormField,

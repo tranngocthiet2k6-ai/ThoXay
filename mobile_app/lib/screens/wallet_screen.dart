@@ -357,6 +357,7 @@ class _WalletScreenState extends State<WalletScreen> {
                               style: FilledButton.styleFrom(
                                 foregroundColor: Colors.white,
                                 textStyle: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -380,6 +381,7 @@ class _WalletScreenState extends State<WalletScreen> {
                                 disabledBackgroundColor: Colors.white
                                     .withValues(alpha: .08),
                                 textStyle: const TextStyle(
+                                  fontFamily: 'PlusJakartaSans',
                                   fontWeight: FontWeight.w600,
                                 ),
                                 side: const BorderSide(

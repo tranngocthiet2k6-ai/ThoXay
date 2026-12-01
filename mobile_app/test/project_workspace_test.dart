@@ -30,9 +30,11 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           final capture = Platform.environment['THOXAY_PROJECT_CAPTURE'] == '1';
           if (capture) {
-            final font = FontLoader('PlusJakartaSans')
-              ..addFont(rootBundle.load('assets/fonts/PlusJakartaSans.ttf'));
-            await font.load();
+            for (final family in ['PlusJakartaSans', 'Inter']) {
+              final font = FontLoader(family)
+                ..addFont(rootBundle.load('assets/fonts/$family.ttf'));
+              await font.load();
+            }
             final icons = FontLoader('MaterialIcons')
               ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
             await icons.load();

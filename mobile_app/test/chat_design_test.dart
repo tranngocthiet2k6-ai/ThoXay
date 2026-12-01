@@ -324,6 +324,17 @@ void main() {
           (container.decoration! as BoxDecoration).color,
           contractor ? const Color(0xFF1D4ED8) : const Color(0xFFC2410C),
         );
+        final foreground = tester
+            .widget<Text>(find.text('Ảnh nghiệm thu'))
+            .style!
+            .color!;
+        final background = (container.decoration! as BoxDecoration).color!;
+        final a = foreground.computeLuminance(),
+            b = background.computeLuminance();
+        expect(
+          ((a > b ? a : b) + .05) / ((a < b ? a : b) + .05),
+          greaterThanOrEqualTo(4.5),
+        );
         await tester.tap(find.bySemanticsLabel('Phóng to ảnh công trường'));
         await tester.pumpAndSettle();
         expect(find.byType(InteractiveViewer), findsOneWidget);

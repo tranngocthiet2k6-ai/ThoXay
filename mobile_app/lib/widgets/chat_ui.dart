@@ -182,12 +182,7 @@ class ChatMessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final blue = api.session?.role == 'ROLE_CONTRACTOR';
-    final foreground = mine
-        ? blue
-              ? Colors.white
-              : const Color(0xff241400)
-        : palette.ink;
+    final foreground = mine ? Colors.white : palette.ink;
     final accent = api.session?.role == 'ROLE_CONTRACTOR'
         ? AppTheme.contractorBlue
         : AppTheme.workerAmber;
