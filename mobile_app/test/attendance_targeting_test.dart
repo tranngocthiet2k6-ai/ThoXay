@@ -4,6 +4,8 @@ import 'package:tho_xay_mobile/models/attendance.dart';
 import 'package:tho_xay_mobile/models/models.dart';
 import 'package:tho_xay_mobile/screens/attendance_screen.dart';
 
+import 'package:tho_xay_mobile/screens/contractor_home_screen.dart';
+
 import 'attendance_test.dart' show AttendanceApi, fixture;
 
 class TargetedAttendanceApi extends AttendanceApi {
@@ -43,6 +45,8 @@ class TargetedAttendanceApi extends AttendanceApi {
         jobRating: completed ? (worker.$1 == 3 ? 3 : 5) : null,
       ),
   ];
+  @override
+  Future<Job> fetchJob(int id) async => currentJob;
   @override
   AttendancePage data() => AttendancePage.fromJson({
     'today': '2030-03-01',
@@ -124,67 +128,61 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     api.dispose();
   });
-  testWidgets(
-    'reopening attendance reads completed ratings and cannot rate again',
-    (tester) async {
-      final api = TargetedAttendanceApi()..completed = true;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: AttendanceScreen(api: api, job: fixture),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Đánh giá & hoàn thành'), findsNothing);
-      expect(find.text('Đã chốt đánh giá · 3/5 sao'), findsOneWidget);
-      await tester.scrollUntilVisible(
-        find.text('Đã chốt đánh giá · 5/5 sao'),
-        150,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Đã chốt đánh giá · 5/5 sao'), findsOneWidget);
-      expect(api.submitted, isNull);
-      await tester.pumpWidget(const SizedBox());
-      api.dispose();
-    },
-  );
+  testWidgets('attendance keeps ratings in the job workspace', (tester) async {
+    final api = TargetedAttendanceApi()..completed = true;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AttendanceScreen(api: api, job: fixture),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Đánh giá từng thợ'), findsNothing);
+    expect(find.text('Chốt đánh giá'), findsNothing);
+    expect(find.text('Xem ngày công: 2030-03-01'), findsNothing);
+    expect(api.submitted, isNull);
+    await tester.pumpWidget(const SizedBox());
+    api.dispose();
+  });
   testWidgets(
     'each named rating is submitted once and remains locked after reopening',
     (tester) async {
       final api = TargetedAttendanceApi();
       await tester.pumpWidget(
         MaterialApp(
-          home: AttendanceScreen(api: api, job: fixture),
+          home: JobWorkspaceScreen(api: api, job: api.currentJob),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Chốt đánh giá'));
       await tester.pumpAndSettle();
       for (final worker in [('Thợ An', 3), ('Thợ Bình', 5)]) {
         final star = find.byTooltip('Chấm ${worker.$2} sao cho ${worker.$1}');
         await tester.scrollUntilVisible(
           star,
           160,
-          scrollable: find.byType(Scrollable).first,
+          scrollable: find.byType(Scrollable).last,
         );
         await tester.ensureVisible(star);
         await tester.pumpAndSettle();
         await tester.tap(star);
         await tester.pumpAndSettle();
       }
-      await tester.tap(find.text('Chốt đánh giá'));
-      await tester.pumpAndSettle();
       expect(api.submitted, isNull);
       await tester.tap(find.text('Chốt đánh giá & mở thanh toán'));
       await tester.pumpAndSettle();
       expect(api.submitted, {3: 3, 4: 5});
       expect(find.text('Chốt đánh giá'), findsNothing);
-      expect(find.text('Mở thanh toán ngày công'), findsOneWidget);
+      expect(find.text('Thanh toán thu nhập'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
         MaterialApp(
-          home: AttendanceScreen(api: api, job: fixture),
+          home: JobWorkspaceScreen(api: api, job: api.currentJob),
         ),
       );
       await tester.pumpAndSettle();
       expect(find.text('Chốt đánh giá'), findsNothing);
+      await tester.tap(find.text('Đánh giá đã chốt'));
+      await tester.pumpAndSettle();
       expect(
         tester
             .widget<IconButton>(

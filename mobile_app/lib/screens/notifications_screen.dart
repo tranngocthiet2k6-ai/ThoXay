@@ -12,6 +12,8 @@ import '../services/push_notifications.dart';
 import '../widgets/empty_state.dart';
 import 'support_center_screen.dart';
 import 'shared_job_screen.dart';
+import 'contractor_home_screen.dart';
+import 'attendance_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.api, this.push});
@@ -32,6 +34,7 @@ class _NotificationsScreenState extends State<NotificationsScreen>
       _enabling = false,
       _refreshAgain = false;
   int _unread = 0, _generation = 0;
+  int? _opening;
   String? _error, _pushStatus;
   @override
   void initState() {
@@ -150,6 +153,44 @@ class _NotificationsScreenState extends State<NotificationsScreen>
         _enabling = false;
         _pushStatus = result;
       });
+    }
+  }
+
+  Future<void> _open(AppNotification item) async {
+    if (_opening != null) return;
+    setState(() => _opening = item.id);
+    await _read(item);
+    try {
+      if (item.jobId == null || !mounted) return;
+      Widget page;
+      if (widget.api.session?.role == 'ROLE_CONTRACTOR') {
+        final job = await widget.api.fetchJob(item.jobId!);
+        if (!mounted) return;
+        page = switch (item.type) {
+          'APPLICATION_RECEIVED' ||
+          'NEW_APPLICATION' ||
+          'APPLICATION_CREATED' ||
+          'APPLICATION_CANCELLED' => JobApplicantsScreen(
+            api: widget.api,
+            job: job,
+          ),
+          'WORK_LOG_READY' || 'ATTENDANCE_CORRECTION' => AttendanceScreen(
+            api: widget.api,
+            job: job,
+          ),
+          _ => JobWorkspaceScreen(api: widget.api, job: job),
+        };
+      } else {
+        page = SharedJobScreen(api: widget.api, jobId: item.jobId!);
+      }
+      if (mounted) {
+        await Navigator.of(context)
+            .push(MaterialPageRoute<void>(builder: (_) => page));
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _opening = null);
     }
   }
 
@@ -285,24 +326,21 @@ class _NotificationsScreenState extends State<NotificationsScreen>
                       ),
                     ],
                   ),
-                  trailing: item.isRead
-                      ? null
-                      : const Icon(Icons.circle, size: 9),
-                  onTap: () async {
-                    await _read(item);
-                    if (context.mounted &&
-                        item.type == 'JOB_INVITATION' &&
-                        item.jobId != null) {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SharedJobScreen(
-                            api: widget.api,
-                            jobId: item.jobId!,
-                          ),
+                  trailing: _opening == item.id
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          item.jobId != null
+                              ? Icons.chevron_right
+                              : item.isRead
+                              ? Icons.done
+                              : Icons.circle,
+                          size: item.jobId != null ? 24 : 12,
                         ),
-                      );
-                    }
-                  },
+                  onTap: () => _open(item),
                 ),
               ),
             if (_hasMore)

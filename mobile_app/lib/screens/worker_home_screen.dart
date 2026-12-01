@@ -8,6 +8,7 @@ import 'chat_screen.dart';
 import '../widgets/figma_job_map.dart';
 import '../widgets/week_schedule.dart';
 import 'calendar_screen.dart';
+import 'saved_screen.dart';
 import '../widgets/incident_actions.dart';
 import '../widgets/weather_card.dart';
 import 'attendance_screen.dart';
@@ -425,6 +426,19 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                               : 'Theo dõi đơn và kết nối với chủ thầu của bạn.',
                         ),
                         if (_availabilityBusy) const LinearProgressIndicator(),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    SavedScreen(api: widget.api, worker: true),
+                              ),
+                            ),
+                            icon: const Icon(Icons.bookmarks_outlined),
+                            label: const Text('Công trình đã lưu'),
+                          ),
+                        ),
                         if (_tab == 1) ...[
                           const SizedBox(height: 16),
                           WeekSchedule(

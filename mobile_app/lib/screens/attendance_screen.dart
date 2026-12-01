@@ -1,10 +1,7 @@
 import '../widgets/checkout_confirmation.dart';
-import '../widgets/worker_rating_field.dart';
-import '../widgets/job_completion_dialog.dart';
 import '../widgets/checkout_correction_actions.dart';
 import '../widgets/bouncing_button.dart';
 import '../widgets/week_schedule.dart';
-import '../widgets/attendance_settlement_actions.dart';
 import '../widgets/incident_actions.dart';
 import '../widgets/design_motion.dart';
 
@@ -50,13 +47,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   String? _error;
   DateTime _day = DateTime.now().toUtc().add(const Duration(hours: 7));
   int _page = 0, _generation = 0;
-  List<JobApplication> _participants = [];
-  final Map<int, int> _ratings = {};
-  Job get _currentJob => _participants.firstOrNull?.job ?? widget.job;
-  bool get _completed =>
-      _currentJob.ratingsFinalized ||
-      _currentJob.status == 'COMPLETED' ||
-      _participants.any((a) => a.jobRating != null);
   bool get _worker => widget.applicationId != null;
   @override
   void initState() {
@@ -82,18 +72,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
               _day,
               page: more ? _page + 1 : 0,
             );
-      final participants = _worker
-          ? <JobApplication>[]
-          : (await widget.api.jobApplications(widget.job.id))
-                .where((a) => a.status == 'ACCEPTED')
-                .toList();
       if (mounted && generation == _generation) {
         setState(() {
           _data = data;
-          _participants = participants;
-          _ratings.removeWhere(
-            (id, _) => !participants.any((a) => a.workerId == id),
-          );
           _items = more ? [..._items, ...data.items] : data.items;
           _page = more ? _page + 1 : 0;
         });
@@ -259,29 +240,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     final checkout = today != null && today.checkedOutAt == null;
     final done = today?.checkedOutAt != null;
     return Scaffold(
-      bottomNavigationBar: _worker
-          ? null
-          : AttendanceSettlementActions(
-              api: widget.api,
-              job: _currentJob,
-              busy: _busy || _loading,
-              onPaymentChanged: () => _load(),
-              canComplete:
-                  !_completed &&
-                  _error == null &&
-                  _participants.isNotEmpty &&
-                  _ratings.length == _participants.length,
-              onComplete: () async {
-                final done = await showJobCompletionDialog(
-                  context,
-                  widget.api,
-                  _currentJob,
-                  initialRatings: _ratings,
-                );
-                if (done == true && mounted) await _load();
-                return done;
-              },
-            ),
       appBar: AppBar(
         title: Text(_worker ? 'Chấm công của tôi' : 'Chấm công & nghiệm thu'),
         actions: [
@@ -370,7 +328,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       Text(
                         _worker
                             ? 'Chấm công tại công trường trong 200m, hoặc dùng mã ca làm chủ thầu cấp. Ảnh cuối ngày cần được nghiệm thu trước thanh toán.'
-                            : 'Đối chiếu giờ vào/ra và ảnh thực tế trước khi nghiệm thu. Mã QR có hiệu lực 5 phút.',
+                            : 'Chọn ngày để xem giờ vào/ra và nghiệm thu ảnh của ngày đó. QR luôn dành cho ca hôm nay và có hiệu lực 5 phút. Đánh giá và thanh toán nằm ở trang quản lý công trình.',
                       ),
                       if (widget.job.attendanceRequired)
                         const Padding(
@@ -451,7 +409,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                       }
                                     },
                               icon: const Icon(Icons.calendar_today_outlined),
-                              label: Text(isoDay(_day)),
+                              label: Text('Xem ngày công: ${isoDay(_day)}'),
                             ),
                             OutlinedButton.icon(
                               onPressed: _busy
@@ -464,7 +422,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                                       ),
                                     ),
                               icon: const Icon(Icons.qr_code_2),
-                              label: const Text('Tạo QR ca làm'),
+                              label: const Text('Tạo QR cho hôm nay'),
                             ),
                           ],
                         ),
@@ -473,35 +431,6 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              if (!_worker && _participants.isNotEmpty) ...[
-                Text(
-                  'Đánh giá từng thợ',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                const Text(
-                  'Chọn sao ngay dưới tên từng người. Đánh giá chốt một lần; công trình hoàn thành sau khi thanh toán đủ cho thợ.',
-                ),
-                for (final application in _participants)
-                  Card(
-                    key: ValueKey('worker-rating-${application.workerId}'),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: WorkerRatingField(
-                        application: application,
-                        value: _completed
-                            ? application.jobRating
-                            : _ratings[application.workerId],
-                        locked: _completed,
-                        onChanged: _busy || _loading
-                            ? null
-                            : (stars) => setState(
-                                () => _ratings[application.workerId] = stars,
-                              ),
-                      ),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-              ],
               Text(
                 _worker
                     ? 'Báo cáo tiến độ cuối ngày'

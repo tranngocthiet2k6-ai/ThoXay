@@ -202,7 +202,7 @@ class JobCard extends StatelessWidget {
         enabled: previewOnly,
         child: DesignReveal(
           child: InkWell(
-            onTap: previewOnly ? open : null,
+            onTap: open,
             borderRadius: BorderRadius.circular(16),
             child: DesignSurface(
               padding: const EdgeInsets.all(16),
@@ -238,7 +238,7 @@ class JobCard extends StatelessWidget {
                           ),
                         )
                       else
-                        JobStatusBadge(status: job.displayStatus),
+                        JobStatusBadge(status: job.status),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -256,7 +256,10 @@ class JobCard extends StatelessWidget {
                       ),
                       if (job.contractorVerified) const KycBadge(),
                       if (job.recruitmentClosed && job.status == 'IN_PROGRESS')
-                        const Chip(label: Text('Đang thi công')),
+                        const Chip(
+                          avatar: Icon(Icons.person_off_outlined, size: 16),
+                          label: Text('Đã dừng tuyển'),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -333,16 +336,6 @@ class JobCard extends StatelessWidget {
                         primaryAction ?? action,
                     ],
                   ),
-                  if (primaryAction != null)
-                    ExpansionTile(
-                      tilePadding: EdgeInsets.zero,
-                      childrenPadding: const EdgeInsets.only(bottom: 12),
-                      title: const Text(
-                        'Quản lý công trình',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      children: [action],
-                    ),
                   if (!previewOnly)
                     Align(
                       alignment: Alignment.centerLeft,

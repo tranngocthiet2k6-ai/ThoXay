@@ -61,6 +61,8 @@ class ContractorApi extends ApiService {
   @override
   Future<List<Job>> contractorJobs() async => [job];
   @override
+  Future<Job> fetchJob(int id) async => job;
+  @override
   Future<List<JobApplication>> jobApplications(int jobId) async => [
     application,
   ];
@@ -249,14 +251,18 @@ void main() {
 
   Future<void> openManagement(WidgetTester tester) async {
     await tester.scrollUntilVisible(
-      find.text('Quản lý công trình'),
+      find.text('Xem chi tiết'),
       180,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Quản lý công trình'));
+    await tester.tap(find.text('Xem chi tiết'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Dừng tuyển'));
+    await tester.scrollUntilVisible(
+      find.text('Dừng tuyển'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
   }
 
@@ -348,11 +354,30 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openManagement(tester);
+      await tester.scrollUntilVisible(
+        find.text('Dừng tuyển'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.scrollUntilVisible(
+        find.text('Dừng tuyển'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Dừng tuyển'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dừng tuyển'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Quay lại'));
       await tester.pumpAndSettle();
       expect(api.stopCalls, 0);
+      await tester.scrollUntilVisible(
+        find.text('Dừng tuyển'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Dừng tuyển'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dừng tuyển'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Xác nhận dừng tuyển'));
@@ -361,6 +386,11 @@ void main() {
       expect(api.decision, 'REJECTED');
       expect(find.text('Dừng tuyển'), findsNothing);
       expect(find.text('Sửa công trình'), findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Đã dừng tuyển'),
+        -180,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Đã dừng tuyển'), findsWidgets);
       await tester.pumpWidget(const SizedBox());
       api.dispose();
@@ -376,6 +406,13 @@ void main() {
       );
       await tester.pumpAndSettle();
       await openManagement(tester);
+      await tester.scrollUntilVisible(
+        find.text('Dừng tuyển'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Dừng tuyển'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Dừng tuyển'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Xác nhận dừng tuyển'));
@@ -400,12 +437,24 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xem chi tiết'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Dừng tuyển'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Dừng tuyển'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dừng tuyển'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xác nhận dừng tuyển'));
     await tester.pumpAndSettle();
     expect(api.stopCalls, 1);
     expect(find.text('Dừng tuyển'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Đã dừng tuyển'),
+      -180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Đã dừng tuyển'), findsWidgets);
     await tester.pumpWidget(const SizedBox());
     api.dispose();
@@ -447,6 +496,13 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: ContractorHomeScreen(api: api)));
     await tester.pumpAndSettle();
     await openManagement(tester);
+    await tester.scrollUntilVisible(
+      find.text('Dừng tuyển'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Dừng tuyển'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Dừng tuyển'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Xác nhận dừng tuyển'));

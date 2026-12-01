@@ -70,7 +70,7 @@ class _SavedScreenState extends State<SavedScreen> {
     appBar: widget.embedded
         ? null
         : AppBar(
-            title: Text(widget.worker ? 'Công trình yêu thích' : 'Thợ quen'),
+            title: Text(widget.worker ? 'Công trình đã lưu' : 'Thợ quen'),
             actions: [
               HomeInboxActions(api: widget.api),
               HomeAppMenu(

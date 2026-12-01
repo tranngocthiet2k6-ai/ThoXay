@@ -70,7 +70,7 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
                 (_status.isEmpty ||
                     (_status == 'RECRUITMENT_CLOSED'
                         ? j.recruitmentClosed
-                        : j.displayStatus == _status)) &&
+                        : j.status == _status)) &&
                 '${j.title} ${j.address}'.toLowerCase().contains(
                   _query.toLowerCase().trim(),
                 ),
@@ -93,8 +93,6 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
   }
 
   bool _loading = false;
-  int? _stoppingJobId;
-  bool _openingEdit = false;
   bool _mapExpanded = false;
   final _mapKey = GlobalKey();
   final _jobListKey = GlobalKey();
@@ -167,158 +165,22 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
     }
   }
 
-  Future<void> _edit(Job job) async {
-    if (_openingEdit) return;
-    setState(() => _openingEdit = true);
-    try {
-      final applications = await widget.api.jobApplications(job.id);
-      if (!mounted) return;
-      final accepted = applications.where((a) => a.status == 'ACCEPTED').length;
-      final changed = await showDialog<bool>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _CreateJobDialog(
-          api: widget.api,
-          job: job,
-          acceptedWorkers: accepted,
-        ),
-      );
-      if (changed == true && mounted) await _refresh();
-    } on ApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(AppSnackBar(content: Text(e.message)));
-      }
-    } finally {
-      if (mounted) setState(() => _openingEdit = false);
-    }
-  }
-
   Future<void> _applicants(Job job) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => _ApplicantsSheet(api: widget.api, job: job),
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JobApplicantsScreen(api: widget.api, job: job),
+      ),
     );
     if (mounted) await _refresh();
   }
 
-  Future<void> _complete(Job job) async {
-    final completed = await showJobCompletionDialog(context, widget.api, job);
-    if (completed == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        AppSnackBar(
-          content: const Text(
-            'Đã chốt đánh giá. Công trình vẫn đang làm đến khi thanh toán đủ cho thợ.',
-          ),
-        ),
-      );
-      await _refresh();
-    }
-  }
-
-  Widget _jobActions(Job job, {VoidCallback? closeDetails}) => Wrap(
-    spacing: 12,
-    runSpacing: 8,
-    children: [
-      OutlinedButton.icon(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => AttendanceScreen(api: widget.api, job: job),
-          ),
-        ),
-        icon: const Icon(Icons.fact_check_outlined),
-        label: const Text('Chấm công & nghiệm thu'),
-      ),
-      IncidentActions(api: widget.api, job: job),
-      if (job.canRecruit)
-        StopRecruitingButton(
-          busy: _stoppingJobId == job.id,
-          onPressed: _stoppingJobId != null
-              ? null
-              : () {
-                  closeDetails?.call();
-                  _stopRecruiting(job);
-                },
-        ),
-      if (job.canRecruit)
-        OutlinedButton.icon(
-          onPressed: _openingEdit ? null : () => _edit(job),
-          icon: const Icon(Icons.edit_location_alt_outlined),
-          label: const Text('Sửa công trình'),
-        ),
-      if (job.ratingsFinalized || job.status == 'COMPLETED')
-        OutlinedButton.icon(
-          onPressed: () async {
-            closeDetails?.call();
-            await Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => JobPaymentsScreen(api: widget.api, job: job),
-              ),
-            );
-            if (mounted) await _refresh();
-          },
-          icon: const Icon(Icons.payments_outlined),
-          label: const Text('Thanh toán thu nhập'),
-        ),
-      if (job.status == 'IN_PROGRESS' && !job.ratingsFinalized)
-        OutlinedButton.icon(
-          onPressed: () {
-            closeDetails?.call();
-            _complete(job);
-          },
-          icon: const Icon(Icons.task_alt),
-          label: const Text('Chốt đánh giá'),
-        ),
-    ],
-  );
-
-  Future<void> _stopRecruiting(Job job) async {
-    if (_stoppingJobId != null) return;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Dừng tuyển thợ?'),
-        content: Text(
-          'Dừng nhận đơn mới cho “${job.title}”. Thợ đã duyệt vẫn tiếp tục làm việc. '
-          'Các đơn đang chờ, kể cả tổ đội, sẽ bị từ chối. Không thể mở tuyển lại.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Quay lại'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Xác nhận dừng tuyển'),
-          ),
-        ],
+  Future<void> _workspace(Job job) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JobWorkspaceScreen(api: widget.api, job: job),
       ),
     );
-    if (confirmed != true || !mounted || _stoppingJobId != null) return;
-    setState(() => _stoppingJobId = job.id);
-    try {
-      final updated = await widget.api.stopRecruiting(job.id);
-      if (!mounted) return;
-      setState(
-        () => _jobs = [for (final j in _jobs) j.id == updated.id ? updated : j],
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        AppSnackBar(
-          content: const Text('Đã dừng tuyển. Thợ đã duyệt được giữ nguyên.'),
-        ),
-      );
-    } on ApiException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          AppSnackBar(content: Text(e.message), kind: NoticeKind.error),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _stoppingJobId = null);
-    }
+    if (mounted) await _refresh();
   }
 
   @override
@@ -511,13 +373,8 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
                                   onPressed: () => _applicants(job),
                                   child: const Text('Duyệt thợ'),
                                 ),
-                                action: _jobActions(job),
-                                detailsActionBuilder: (sheetContext) =>
-                                    _jobActions(
-                                      job,
-                                      closeDetails: () =>
-                                          Navigator.pop(sheetContext),
-                                    ),
+                                action: const SizedBox.shrink(),
+                                onTap: () => _workspace(job),
                               ),
                           ],
                         ),
@@ -529,6 +386,304 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// One worksite workspace; attendance, reviews and payments remain separate tasks.
+class JobWorkspaceScreen extends StatefulWidget {
+  const JobWorkspaceScreen({super.key, required this.api, required this.job});
+  final ApiService api;
+  final Job job;
+  @override
+  State<JobWorkspaceScreen> createState() => _JobWorkspaceScreenState();
+}
+
+class _JobWorkspaceScreenState extends State<JobWorkspaceScreen> {
+  late Job _job = widget.job;
+  bool _loading = false, _openingEdit = false;
+  int? _stoppingJobId;
+  String? _error;
+  Future<void> _refresh() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final job = await widget.api.fetchJob(_job.id);
+      if (mounted) setState(() => _job = job);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _open(Widget page) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _edit(Job job) async {
+    if (_openingEdit) return;
+    setState(() => _openingEdit = true);
+    try {
+      final applications = await widget.api.jobApplications(job.id);
+      if (!mounted) return;
+      final accepted = applications.where((a) => a.status == 'ACCEPTED').length;
+      final changed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _CreateJobDialog(
+          api: widget.api,
+          job: job,
+          acceptedWorkers: accepted,
+        ),
+      );
+      if (changed == true && mounted) await _refresh();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(AppSnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _openingEdit = false);
+    }
+  }
+
+  Future<void> _applicants(Job job) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => JobApplicantsScreen(api: widget.api, job: job),
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _complete(Job job) async {
+    final completed = await showJobCompletionDialog(context, widget.api, job);
+    if (completed == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        AppSnackBar(
+          content: const Text(
+            'Đã chốt đánh giá. Công trình vẫn đang làm đến khi thanh toán đủ cho thợ.',
+          ),
+        ),
+      );
+      await _refresh();
+    }
+  }
+
+  Future<void> _stopRecruiting(Job job) async {
+    if (_stoppingJobId != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Dừng tuyển thợ?'),
+        content: Text(
+          'Dừng nhận đơn mới cho “${job.title}”. Thợ đã duyệt vẫn tiếp tục làm việc. '
+          'Các đơn đang chờ, kể cả tổ đội, sẽ bị từ chối. Không thể mở tuyển lại.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Quay lại'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Xác nhận dừng tuyển'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _stoppingJobId != null) return;
+    setState(() => _stoppingJobId = job.id);
+    try {
+      final updated = await widget.api.stopRecruiting(job.id);
+      if (!mounted) return;
+      setState(() => _job = updated);
+      ScaffoldMessenger.of(context).showSnackBar(
+        AppSnackBar(
+          content: const Text('Đã dừng tuyển. Thợ đã duyệt được giữ nguyên.'),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          AppSnackBar(content: Text(e.message), kind: NoticeKind.error),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _stoppingJobId = null);
+    }
+  }
+
+  Widget _task(
+    IconData icon,
+    String title,
+    String subtitle,
+    VoidCallback? action, {
+    bool emphasized = false,
+  }) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+    leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+    title: Text(
+      title,
+      style: TextStyle(
+        fontWeight: emphasized ? FontWeight.w800 : FontWeight.w600,
+      ),
+    ),
+    subtitle: Text(subtitle),
+    trailing: const Icon(Icons.chevron_right),
+    enabled: action != null && !_loading,
+    onTap: _loading ? null : action,
+  );
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      title: const Text('Quản lý công trình'),
+      actions: [
+        IconButton(
+          tooltip: 'Làm mới công trình',
+          onPressed: _loading ? null : _refresh,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
+    body: ContentFrame(
+      child: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (_loading) const LinearProgressIndicator(),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            Text(_job.title, style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                JobStatusBadge(status: _job.status),
+                if (_job.recruitmentClosed)
+                  const Chip(
+                    avatar: Icon(Icons.person_off_outlined, size: 18),
+                    label: Text('Đã dừng tuyển'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(_job.address),
+            const SizedBox(height: 8),
+            Text(
+              '${money(_job.salaryPerDay)}/ngày · ${_job.staffingSummary}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (_job.startsOn != null)
+              Text(
+                'Lịch: ${MaterialLocalizations.of(context).formatShortDate(_job.startsOn!)} – ${MaterialLocalizations.of(context).formatShortDate(_job.endsOn ?? _job.startsOn!)}',
+              ),
+            const SizedBox(height: 24),
+            Card(
+              child: Column(
+                children: [
+                  _task(
+                    Icons.groups_outlined,
+                    'Duyệt thợ',
+                    'Xem đơn ứng tuyển, cam kết và đội thợ đã nhận.',
+                    () => _applicants(_job),
+                    emphasized: true,
+                  ),
+                  const Divider(height: 1),
+                  _task(
+                    Icons.fact_check_outlined,
+                    'Chấm công & nghiệm thu',
+                    'Kiểm tra từng ngày công, giờ vào/ra và ảnh công việc.',
+                    () => _open(AttendanceScreen(api: widget.api, job: _job)),
+                  ),
+                  const Divider(height: 1),
+                  _task(
+                    Icons.star_outline,
+                    _job.ratingsFinalized
+                        ? 'Đánh giá đã chốt'
+                        : 'Chốt đánh giá',
+                    'Sau khi nghiệm thu, chốt sao cho từng thợ trước thanh toán.',
+                    _job.status == 'IN_PROGRESS' ||
+                            _job.ratingsFinalized ||
+                            _job.status == 'COMPLETED'
+                        ? () => _complete(_job)
+                        : null,
+                  ),
+                  const Divider(height: 1),
+                  _task(
+                    Icons.payments_outlined,
+                    'Thanh toán thu nhập',
+                    _job.ratingsFinalized || _job.status == 'COMPLETED'
+                        ? 'Đối chiếu ngày công, số tiền và lịch sử thanh toán.'
+                        : 'Mở sau khi đã chốt đánh giá cho toàn bộ thợ.',
+                    _job.ratingsFinalized || _job.status == 'COMPLETED'
+                        ? () => _open(
+                            JobPaymentsScreen(api: widget.api, job: _job),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Thông tin & hỗ trợ',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            if (_job.description.isNotEmpty) Text(_job.description),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                if (_job.canRecruit)
+                  OutlinedButton.icon(
+                    onPressed: _openingEdit || _loading
+                        ? null
+                        : () => _edit(_job),
+                    icon: const Icon(Icons.edit_location_alt_outlined),
+                    label: const Text('Sửa công trình'),
+                  ),
+                if (_job.canRecruit)
+                  StopRecruitingButton(
+                    busy: _stoppingJobId != null,
+                    onPressed: _loading || _stoppingJobId != null
+                        ? null
+                        : () => _stopRecruiting(_job),
+                  ),
+                IncidentActions(api: widget.api, job: _job),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class JobApplicantsScreen extends StatelessWidget {
+  const JobApplicantsScreen({super.key, required this.api, required this.job});
+  final ApiService api;
+  final Job job;
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Duyệt thợ')),
+    body: ContentFrame(
+      child: _ApplicantsSheet(api: api, job: job),
     ),
   );
 }
@@ -1026,7 +1181,7 @@ class _ApplicantsSheetState extends State<_ApplicantsSheet> {
   Widget build(BuildContext context) {
     final accepted = _applications.where((a) => a.status == 'ACCEPTED').length;
     return SizedBox(
-      height: MediaQuery.sizeOf(context).height * .82,
+      height: double.infinity,
       child: Column(
         children: [
           Padding(
