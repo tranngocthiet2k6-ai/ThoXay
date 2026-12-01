@@ -31,7 +31,10 @@ Backend kiểm tra ID token Firebase (email đã xác minh, provider password, U
 trạng thái thu hồi) trước khi tạo hồ sơ và cấp JWT. Email chỉ thuộc một tài khoản;
 số điện thoại là số liên lạc, không được đánh dấu đã xác minh. CCCD được duyệt riêng.
 
-Đăng nhập tài khoản mới dùng email; khôi phục mật khẩu qua liên kết email Firebase.
+Đăng nhập dùng chung một ô email hoặc số điện thoại. Với tài khoản có email,
+số điện thoại là bí danh: backend kiểm tra cùng mật khẩu hiện tại tại Firebase,
+không trả email cho người tra số và không lưu thêm bản sao mật khẩu Firebase.
+Khôi phục mật khẩu qua liên kết email Firebase.
 Các phiên API và chat kiểm tra trạng thái Firebase để chặn phiên bị thu hồi sau
 khi đặt lại mật khẩu. Tài khoản cũ chưa có email, gồm Admin, giữ cách đăng nhập
 bằng số điện thoại và mật khẩu cũ. Không tự gán email hoặc đổi mật khẩu khi nâng cấp.
@@ -40,11 +43,13 @@ bằng số điện thoại và mật khẩu cũ. Không tự gán email hoặc 
    (đăng nhập bằng mật khẩu). Không cần bật Email link sign-in. Bật bảo vệ chống
    dò email, thiết lập chính sách mật khẩu tối thiểu 8 ký tự và theo dõi hạn mức gửi thư.
    Đường OTP điện thoại giữ cho tài khoản cũ; tài khoản email không sử dụng SMS.
-2. Backend: đặt `FIREBASE_AUTH_ENABLED=true`, `FIREBASE_AUTH_PROJECT_ID` và
+2. Backend: đặt `FIREBASE_AUTH_ENABLED=true`, `FIREBASE_AUTH_PROJECT_ID`,
+   `FIREBASE_AUTH_API_KEY` (API key công khai của cùng Firebase project) và
    `GOOGLE_APPLICATION_CREDENTIALS` trỏ đến service account có quyền Firebase
    Authentication. Lưu khóa riêng ngoài repository, chỉ trên máy chủ.
-   Flyway tự áp dụng V33; nâng cấp thủ công dùng
-   `migrations/033_phone_verification_and_auth_limits.sql` (chạy lại an toàn).
+   Flyway tự áp dụng V33 và V34; nâng cấp thủ công dùng
+   `migrations/033_phone_verification_and_auth_limits.sql` và
+   `migrations/034_email_authentication.sql` (chạy lại an toàn).
 3. Web: thêm domain thực vào Authorized domains. Đặt đủ năm biến công khai
    `FIREBASE_API_KEY`, `FIREBASE_APP_ID`, `FIREBASE_PROJECT_ID`,
    `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_AUTH_DOMAIN` trong môi trường build.
