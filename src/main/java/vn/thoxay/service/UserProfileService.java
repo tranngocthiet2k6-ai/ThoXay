@@ -43,6 +43,13 @@ public class UserProfileService {
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ thợ đang hoạt động"));
         return WorkerProfileResponse.of(user);
     }
+    @Transactional(readOnly = true)
+    public java.util.List<WorkerProfileResponse> workerByPhone(String phone) {
+        current.require(Role.ROLE_CONTRACTOR);
+        return users.findByPhoneNumber(phone)
+            .filter(u -> u.getRole() == Role.ROLE_WORKER && u.isActive())
+            .map(u -> java.util.List.of(WorkerProfileResponse.of(u))).orElseGet(java.util.List::of);
+    }
 
     @Transactional
     public UserProfileResponse updateCccd(CccdRequest request) {

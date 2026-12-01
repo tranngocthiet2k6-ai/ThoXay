@@ -568,6 +568,15 @@ class ApiService extends ChangeNotifier {
       (await _request('GET', '/api/users/me/saved/workers') as List)
           .map((e) => WorkerProfile.fromJson(e as Map<String, dynamic>))
           .toList();
+
+  Future<List<WorkerProfile>> findWorkerByPhone(String phone) async =>
+      (await _request(
+            'POST',
+            '/api/workers/search',
+            body: {'phoneNumber': phone.trim()},
+          ) as List)
+          .map((w) => WorkerProfile.fromJson(w as Map<String, dynamic>))
+          .toList();
   Future<void> saveJob(int id, bool saved) async {
     await _request(saved ? 'PUT' : 'DELETE', '/api/users/me/saved/jobs/$id');
   }

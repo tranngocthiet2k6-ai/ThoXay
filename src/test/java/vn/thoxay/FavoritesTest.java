@@ -45,6 +45,18 @@ class FavoritesTest {
   mvc.perform(put("/api/users/me/saved/jobs/"+job.getId()).header("Authorization",token(worker))).andExpect(status().isOk());
   jobs.delete(job);jobs.flush();assertThat(savedJobs.countByOwnerId(worker.getId())).isZero();
  }
+ @Test void exactPhoneSearchIsContractorOnlyAndReturnsOnlyPublicActiveWorkerProfile()throws Exception{
+  String path="/api/workers/search",body="{\"phoneNumber\":\""+worker.getPhoneNumber()+"\"}";
+  mvc.perform(post(path).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+  mvc.perform(post(path).header("Authorization",token(other)).contentType("application/json").content(body)).andExpect(status().isForbidden());
+  mvc.perform(post(path).header("Authorization",token(owner)).contentType("application/json").content(body))
+   .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(worker.getId())).andExpect(jsonPath("$[0].phoneNumber").doesNotExist())
+   .andExpect(jsonPath("$[0].email").doesNotExist()).andExpect(jsonPath("$[0].password").doesNotExist());
+  mvc.perform(post(path).header("Authorization",token(owner)).contentType("application/json").content("{\"phoneNumber\":\"0986\"}")).andExpect(status().isBadRequest());
+  worker.setActive(false);users.saveAndFlush(worker);
+  mvc.perform(post(path).header("Authorization",token(owner)).contentType("application/json").content(body)).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+  mvc.perform(post(path).header("Authorization",token(owner)).contentType("application/json").content("{\"phoneNumber\":\""+owner.getPhoneNumber()+"\"}")).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+ }
  User user(String phone,Role role){var u = new User(); u.setPhoneVerified(true);u.setPhoneNumber(phone);u.setPassword("hash");u.setFullName("QA");u.setRole(role);return users.saveAndFlush(u);}
  String token(User user){return "Bearer "+jwt.generateToken(user.getPhoneNumber());}
 }

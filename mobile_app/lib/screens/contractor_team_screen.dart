@@ -12,6 +12,7 @@ import '../widgets/user_avatar.dart';
 import '../widgets/call_button.dart';
 import 'chat_screen.dart';
 import 'worker_profile_screen.dart';
+import 'worker_lookup_screen.dart';
 
 /// A contractor's address book and private groups, distinct from workers' crews.
 class ContractorTeamScreen extends StatefulWidget {
@@ -450,6 +451,24 @@ class _ContractorTeamScreenState extends State<ContractorTeamScreen> {
             Tab(text: 'Thợ đã lưu'),
             Tab(text: 'Nhóm thợ của tôi'),
           ],
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Align(
+            alignment: Alignment.centerRight,
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                await Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => WorkerLookupScreen(api: widget.api),
+                  ),
+                );
+                if (mounted) await _load();
+              },
+              icon: const Icon(Icons.person_search_outlined),
+              label: const Text('Tìm thợ bằng SĐT'),
+            ),
+          ),
         ),
         if (_busy) const LinearProgressIndicator(),
         if (_error != null)

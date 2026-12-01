@@ -4,6 +4,7 @@ import 'package:tho_xay_mobile/models/contractor_team.dart';
 import 'package:tho_xay_mobile/models/worker_profile.dart';
 import 'package:tho_xay_mobile/screens/contractor_team_screen.dart';
 import 'package:tho_xay_mobile/widgets/profile_summary.dart';
+import 'package:tho_xay_mobile/screens/worker_lookup_screen.dart';
 
 import 'contractor_home_test.dart' show ContractorApi;
 
@@ -19,6 +20,13 @@ const worker = WorkerProfile(
 );
 
 class TeamApi extends ContractorApi {
+  String? searchedPhone;
+  @override
+  Future<List<WorkerProfile>> findWorkerByPhone(String phone) async {
+    searchedPhone = phone;
+    return phone == '0900000003' ? [worker] : [];
+  }
+
   final groups = <ContractorGroup>[];
   List<int>? invited;
   @override
@@ -46,6 +54,35 @@ class TeamApi extends ContractorApi {
 }
 
 void main() {
+  testWidgets(
+    'contractor finds a worker by full phone with validation and empty results',
+    (tester) async {
+      final api = TeamApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(body: ContractorTeamScreen(api: api)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tìm thợ bằng SĐT'));
+      await tester.pumpAndSettle();
+      expect(find.byType(WorkerLookupScreen), findsOneWidget);
+      await tester.tap(find.text('Tìm thợ'));
+      await tester.pumpAndSettle();
+      expect(api.searchedPhone, isNull);
+      await tester.enterText(find.byType(TextFormField), '0900000004');
+      await tester.tap(find.text('Tìm thợ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Không tìm thấy thợ'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '0900000003');
+      await tester.tap(find.text('Tìm thợ'));
+      await tester.pumpAndSettle();
+      expect(api.searchedPhone, '0900000003');
+      expect(find.text(worker.fullName), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
   testWidgets(
     'team has two tabs, compact workers and guarded contact actions',
     (tester) async {
