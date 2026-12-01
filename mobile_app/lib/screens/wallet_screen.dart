@@ -326,7 +326,7 @@ class _WalletScreenState extends State<WalletScreen> {
                         SizedBox(width: 6),
                         Expanded(
                           child: Text(
-                            'Số dư được đối soát bởi Thợ Xây',
+                            'Mọi thay đổi số dư đều có lịch sử giao dịch',
                             style: TextStyle(
                               fontSize: 10,
                               color: Colors.white70,

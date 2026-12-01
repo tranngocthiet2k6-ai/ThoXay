@@ -16,6 +16,7 @@ class JobMapPreview extends StatefulWidget {
     required this.onJobTap,
     this.onExpand,
     this.onCollapse,
+    this.onSavedJobs,
     this.onMarkerTap,
     this.expanded = false,
     this.compact = false,
@@ -26,6 +27,7 @@ class JobMapPreview extends StatefulWidget {
   final ValueChanged<Job> onJobTap;
   final VoidCallback? onExpand;
   final VoidCallback? onCollapse;
+  final VoidCallback? onSavedJobs;
   final ValueChanged<Job>? onMarkerTap;
   final bool expanded;
   final bool compact;
@@ -177,6 +179,12 @@ class _JobMapPreviewState extends State<JobMapPreview> {
                     onPressed: widget.onExpand,
                     icon: const Icon(Icons.map_outlined, size: 16),
                     label: const Text('Xem bản đồ'),
+                  ),
+                if (widget.onSavedJobs != null)
+                  IconButton(
+                    tooltip: 'Công trình đã lưu',
+                    onPressed: widget.onSavedJobs,
+                    icon: const Icon(Icons.bookmarks_outlined),
                   ),
               ],
             ),

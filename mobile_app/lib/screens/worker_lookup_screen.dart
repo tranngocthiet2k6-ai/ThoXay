@@ -36,11 +36,12 @@ class _WorkerLookupScreenState extends State<WorkerLookupScreen> {
     });
     try {
       final results = await widget.api.findWorkerByPhone(_phone.text.trim());
-      if (mounted)
+      if (mounted) {
         setState(() {
           _results = results;
           _searched = true;
         });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } finally {

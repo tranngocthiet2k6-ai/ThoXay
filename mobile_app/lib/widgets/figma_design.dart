@@ -30,7 +30,7 @@ class FigmaScreenTheme extends StatelessWidget {
     final theme = Theme.of(context);
     return Theme(
       data: theme.copyWith(
-        textTheme: theme.textTheme.apply(fontFamily: 'Inter'),
+        textTheme: theme.textTheme.apply(fontFamily: 'PlusJakartaSans'),
       ),
       child: child,
     );

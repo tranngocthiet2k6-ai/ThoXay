@@ -322,7 +322,7 @@ void main() {
         );
         expect(
           (container.decoration! as BoxDecoration).color,
-          contractor ? const Color(0xFF1D4ED8) : const Color(0xFFD97706),
+          contractor ? const Color(0xFF1D4ED8) : const Color(0xFFC2410C),
         );
         await tester.tap(find.bySemanticsLabel('Phóng to ảnh công trường'));
         await tester.pumpAndSettle();

@@ -94,6 +94,7 @@ Future<void> showLegalInformation(
         ),
         Expanded(
           child: ListView(
+            key: const ValueKey('legal-sections'),
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
             children: [
               Text(

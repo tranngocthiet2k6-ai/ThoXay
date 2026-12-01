@@ -15,58 +15,14 @@ class GradientPrimaryButton extends StatelessWidget {
   final bool flat;
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    final enabled = onPressed != null;
-    final blue =
-        Theme.of(context).colorScheme.primary == AppTheme.contractorBlue;
     return BouncingButton(
-      enabled: enabled,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: LinearGradient(
-            colors: !enabled
-                ? [palette.border, palette.border]
-                : palette.outdoor
-                ? [Colors.black, Colors.black]
-                : flat
-                ? [
-                    Theme.of(context).colorScheme.primary,
-                    Theme.of(context).colorScheme.primary,
-                  ]
-                : blue
-                ? const [AppTheme.contractorBlue, Color(0xff1e40af)]
-                : const [AppTheme.workerAmber, Color(0xfff59e0b)],
-          ),
-          boxShadow: enabled && !palette.outdoor && !flat
-              ? [
-                  BoxShadow(
-                    color:
-                        (blue ? AppTheme.contractorBlue : AppTheme.workerAmber)
-                            .withValues(alpha: .20),
-                    blurRadius: 16,
-                    offset: Offset(0, 6),
-                  ),
-                ]
-              : null,
+      enabled: onPressed != null,
+      child: FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(double.infinity, 52),
         ),
-        child: FilledButton(
-          onPressed: onPressed,
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.transparent,
-            disabledBackgroundColor: Colors.transparent,
-            shadowColor: Colors.transparent,
-            elevation: 0,
-            foregroundColor: palette.outdoor || blue || flat
-                ? Colors.white
-                : const Color(0xff241400),
-            minimumSize: const Size(double.infinity, 52),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: child,
-        ),
+        child: child,
       ),
     );
   }

@@ -125,7 +125,7 @@ abstract final class AppTheme {
     return const [AppColors.ink, Color(0xff293c52)];
   }
 
-  static const workerAmber = Color(0xffd97706);
+  static const workerAmber = Color(0xffc2410c);
   static const contractorBlue = Color(0xff1d4ed8);
   // Keep source compatibility for clients of the earlier theme names.
   static const workerOrange = workerAmber;
@@ -166,11 +166,7 @@ abstract final class AppTheme {
           brightness: brightness,
         ).copyWith(
           primary: accent,
-          onPrimary: worker || role == null
-              ? const Color(0xff1c0a00)
-              : contractor
-              ? Colors.white
-              : Colors.white,
+          onPrimary: Colors.white,
           primaryContainer: container,
           onPrimaryContainer: palette.ink,
           onSurface: palette.ink,
@@ -208,8 +204,8 @@ abstract final class AppTheme {
       textTheme:
           TextTheme(
                 headlineSmall: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
                   letterSpacing: -.3,
                   height: 1.2,
                 ),
@@ -219,18 +215,18 @@ abstract final class AppTheme {
                   height: 1.3,
                 ),
                 titleMedium: TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: palette.dark || outdoor
                       ? palette.ink
                       : const Color(0xff1e293b),
                 ),
                 titleSmall: const TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                 ),
-                bodyLarge: const TextStyle(fontSize: 15, height: 1.5),
-                bodyMedium: TextStyle(fontSize: outdoor ? 15 : 13, height: 1.6),
+                bodyLarge: const TextStyle(fontSize: 16, height: 1.5),
+                bodyMedium: TextStyle(fontSize: outdoor ? 16 : 14, height: 1.6),
                 bodySmall: TextStyle(
                   fontSize: 13,
                   height: 1.5,
@@ -240,7 +236,7 @@ abstract final class AppTheme {
               .apply(bodyColor: palette.ink, displayColor: palette.ink)
               .copyWith(
                 titleMedium: TextStyle(
-                  fontSize: 15,
+                  fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: palette.dark || outdoor
                       ? palette.ink
@@ -280,7 +276,7 @@ abstract final class AppTheme {
           if (states.contains(WidgetState.selected) &&
               (worker || role == null) &&
               !outdoor) {
-            return const Color(0xff241400);
+            return Colors.white;
           }
           return Colors.white;
         }),
@@ -351,12 +347,18 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: inputAccent,
+        selectionColor: accent.withValues(alpha: .20),
+        selectionHandleColor: inputAccent,
+      ),
+      iconTheme: IconThemeData(color: palette.muted, size: 24),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: outdoor
               ? palette.ink
               : brightness == Brightness.dark
-              ? accent
+              ? inputAccent
               : worker || role == null
               ? const Color(0xff92400e)
               : contractor
@@ -372,18 +374,12 @@ abstract final class AppTheme {
           minimumSize: const Size(48, 48),
           backgroundColor: outdoor
               ? Colors.black
-              : brightness == Brightness.dark
-              ? null
               : worker || role == null
               ? workerAmber
               : contractor
               ? contractorBlue
               : accent,
-          foregroundColor: outdoor
-              ? Colors.white
-              : worker || role == null
-              ? const Color(0xff241400)
-              : Colors.white,
+          foregroundColor: outdoor ? Colors.white : Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
@@ -400,7 +396,7 @@ abstract final class AppTheme {
           foregroundColor: outdoor
               ? palette.ink
               : brightness == Brightness.dark
-              ? accent
+              ? inputAccent
               : worker || role == null
               ? const Color(0xff92400e)
               : contractor
@@ -462,7 +458,7 @@ abstract final class AppTheme {
         ),
       ),
       tabBarTheme: TabBarThemeData(
-        labelColor: accent,
+        labelColor: inputAccent,
         unselectedLabelColor: palette.muted,
         indicatorColor: accent,
         dividerColor: palette.border,

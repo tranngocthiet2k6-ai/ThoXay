@@ -196,6 +196,9 @@ class _NotificationsScreenState extends State<NotificationsScreen>
 
   IconData _icon(String type) => switch (type) {
     'CHAT_MESSAGE' => Icons.chat_bubble_outline,
+    'APPLICATION_RECEIVED' => Icons.person_add_alt,
+    'WORK_LOG_READY' => Icons.fact_check_outlined,
+    'WALLET_REQUEST' => Icons.account_balance_wallet_outlined,
     'KYC_VERIFIED' => Icons.verified_outlined,
     'JOB_COMPLETED' => Icons.star_outline,
     'APPLICATION_CANCELLED' => Icons.warning_amber_outlined,
@@ -222,41 +225,35 @@ class _NotificationsScreenState extends State<NotificationsScreen>
           ),
           padding: const EdgeInsets.all(16),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SupportCenterScreen(api: widget.api),
-                        ),
-                      ),
-                      icon: const Icon(Icons.support_agent),
-                      label: const Text('Trung tâm hỗ trợ & SOS'),
-                    ),
-                    const SectionIntro(
-                      title: 'Không bỏ lỡ cơ hội',
-                      subtitle: 'Mọi kết nối quan trọng, trong một nơi.',
-                      eyebrow: 'HỘP THƯ',
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _pushStatus ?? 'Nhận thông báo khi có đơn ứng tuyển, tin nhắn, kết quả xác thực và đánh giá mới.',
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      onPressed: _enabling ? null : _enable,
-                      icon: const Icon(Icons.notifications_active_outlined),
-                      label: Text(
-                        _enabling ? 'Đang bật…' : 'Bật thông báo đẩy',
-                      ),
-                    ),
-                  ],
+            Text(
+              'Cập nhật công việc',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _pushStatus ??
+                  'Bấm vào thông báo để mở công trình và xử lý công việc.',
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _enabling ? null : _enable,
+                  icon: const Icon(Icons.notifications_active_outlined),
+                  label: Text(_enabling ? 'Đang bật…' : 'Bật thông báo đẩy'),
                 ),
-              ),
+                TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SupportCenterScreen(api: widget.api),
+                    ),
+                  ),
+                  icon: const Icon(Icons.support_agent),
+                  label: const Text('Trung tâm hỗ trợ & SOS'),
+                ),
+              ],
             ),
             const SizedBox(height: 12),
             Wrap(

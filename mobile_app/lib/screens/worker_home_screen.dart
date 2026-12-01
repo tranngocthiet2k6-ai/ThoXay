@@ -426,19 +426,22 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                               : 'Theo dõi đơn và kết nối với chủ thầu của bạn.',
                         ),
                         if (_availabilityBusy) const LinearProgressIndicator(),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: OutlinedButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    SavedScreen(api: widget.api, worker: true),
+                        if (_tab == 1 || _available != true)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: OutlinedButton.icon(
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => SavedScreen(
+                                    api: widget.api,
+                                    worker: true,
+                                  ),
+                                ),
                               ),
+                              icon: const Icon(Icons.bookmarks_outlined),
+                              label: const Text('Công trình đã lưu'),
                             ),
-                            icon: const Icon(Icons.bookmarks_outlined),
-                            label: const Text('Công trình đã lưu'),
                           ),
-                        ),
                         if (_tab == 1) ...[
                           const SizedBox(height: 16),
                           WeekSchedule(
@@ -614,6 +617,14 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                             child: JobMapPreview(
                               compact: true,
                               showPreview: false,
+                              onSavedJobs: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => SavedScreen(
+                                    api: widget.api,
+                                    worker: true,
+                                  ),
+                                ),
+                              ),
                               center: _position!,
                               jobs: _visibleJobs,
                               onJobTap: _showMapJob,

@@ -193,7 +193,7 @@ void main() {
           BorderSide.none,
         );
         expect(theme.textTheme.titleLarge!.fontSize, 20);
-        expect(theme.textTheme.titleMedium!.fontSize, 15);
+        expect(theme.textTheme.titleMedium!.fontSize, 16);
         expect(theme.textTheme.bodySmall!.fontSize, 13);
         await tester.pumpWidget(const SizedBox());
       },
@@ -353,7 +353,12 @@ void main() {
     await tester.scrollUntilVisible(
       find.textContaining('không tự xác nhận đã nhận tiền'),
       300,
-      scrollable: find.byType(Scrollable).last,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const ValueKey('legal-sections')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
     );
     expect(
       find.textContaining('không tự xác nhận đã nhận tiền'),

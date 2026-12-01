@@ -290,7 +290,8 @@ class _RegisterFormState extends State<RegisterForm> {
               autofillHints: const [AutofillHints.telephoneNumber],
               decoration: const InputDecoration(
                 labelText: 'Số điện thoại liên lạc',
-                helperText: 'Dùng để liên hệ công việc, không nhận OTP SMS.',
+                helperText:
+                    'Dùng để liên lạc và đăng nhập. Xác minh qua email.',
                 helperMaxLines: 2,
                 prefixIcon: Icon(Icons.phone_outlined),
               ),

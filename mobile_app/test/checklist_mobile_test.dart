@@ -99,7 +99,7 @@ class _StackObserver extends NavigatorObserver {
 
 void main() {
   test('role palette and readable foregrounds match the requested helmet/engineer brand', () {
-    expect(AppTheme.workerAmber, const Color(0xFFD97706));
+    expect(AppTheme.workerAmber, const Color(0xFFC2410C));
     expect(AppTheme.contractorBlue, const Color(0xFF1D4ED8));
     for (final role in ['ROLE_WORKER', 'ROLE_CONTRACTOR']) {
       for (final brightness in Brightness.values) {

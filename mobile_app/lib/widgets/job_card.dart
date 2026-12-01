@@ -369,13 +369,32 @@ class JobStatusBadge extends StatelessWidget {
         color: color.withValues(alpha: .09),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Text(
-        statusLabel(status),
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            switch (status) {
+              'OPEN' => Icons.person_add_alt,
+              'IN_PROGRESS' => Icons.construction,
+              'COMPLETED' => Icons.task_alt,
+              'RECRUITMENT_CLOSED' => Icons.person_off_outlined,
+              _ => Icons.cancel_outlined,
+            },
+            size: 16,
+            color: color,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              statusLabel(status),
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
