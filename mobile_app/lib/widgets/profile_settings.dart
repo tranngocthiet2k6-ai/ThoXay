@@ -343,7 +343,7 @@ class _ProfileSettingsState extends State<ProfileSettings> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Áp dụng khi mở khu vực tìm việc mới. Không thay đổi phạm vi chấm công 200m.',
+                    'Áp dụng khi mở khu vực tìm việc mới. Không thay đổi phạm vi chấm công 500m.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 12),

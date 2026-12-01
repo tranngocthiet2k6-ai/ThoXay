@@ -133,12 +133,18 @@ class AttendanceTest {
    .andExpect(status().isCreated()).andExpect(jsonPath("$.attendanceRequired").value(true));
  }
  @Test void gpsChecksDistanceAccuracyOwnershipAndIdempotence()throws Exception{
-  mark("check-out",gps(),409);mark("check-in",Map.of("latitude",11,"longitude",106,"accuracyMeters",10),409);mark("check-in",Map.of("latitude",10,"longitude",106,"accuracyMeters",150),409);
+  mark("check-out",gps(),409);mark("check-in",Map.of("latitude",11,"longitude",106,"accuracyMeters",10),409);mark("check-in",Map.of("latitude",10,"longitude",106,"accuracyMeters",201),409);
   mark("check-in",gps(),200);mark("check-in",gps(),200);assertThat(records.total(app.getId())).isEqualTo(1);
   clock.now=clock.now.plusSeconds(3600);mark("check-out",gps(),200);mark("check-out",gps(),200);
   var row=records.findByApplicationIdAndWorkDay(app.getId(),LocalDate.now(clock)).orElseThrow();assertThat(row.getCheckinMethod()).isEqualTo("GPS");assertThat(row.getCheckedOutAt()).isAfter(row.getCheckedInAt());
   mvc.perform(get("/api/applications/"+app.getId()+"/attendance").header("Authorization",token(outsider))).andExpect(status().isNotFound());
   mvc.perform(post("/api/applications/"+app.getId()+"/attendance/check-in").header("Authorization",token(outsider)).contentType("application/json").content(json.writeValueAsString(gps()))).andExpect(status().isNotFound());
+ }
+ @Test void largeSitesAllowFiveHundredMetersWithoutAcceptingUnboundedGpsError()throws Exception{
+  mark("check-in",Map.of("latitude",10.0054,"longitude",106,"accuracyMeters",150),409);
+  mark("check-in",Map.of("latitude",10.0036,"longitude",106,"accuracyMeters",201),409);
+  mark("check-in",Map.of("latitude",10.0036,"longitude",106,"accuracyMeters",150),200);
+  assertThat(record().getCheckinAccuracy()).isEqualTo(150);
  }
  @Test void shiftCodesAreHashedRotatableAndExpireAfterFiveMinutes()throws Exception{
   String first=code();assertThat(first).hasSize(43);assertThat(codes.findById(job.getId()).orElseThrow().getTokenHash()).hasSize(64).isNotEqualTo(first);

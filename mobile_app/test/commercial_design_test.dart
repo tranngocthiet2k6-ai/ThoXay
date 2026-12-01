@@ -99,12 +99,19 @@ void main() {
     );
     expect(
       validAttendancePosition(
-        const GeoPoint(10.8015, 106.714, accuracyMeters: 101),
+        const GeoPoint(10.8015, 106.714, accuracyMeters: 201),
         site,
       ),
       isFalse,
     );
     expect(validAttendancePosition(site, site), isFalse);
+    expect(
+      validAttendancePosition(
+        const GeoPoint(10.8051, 106.714, accuracyMeters: 150),
+        site,
+      ),
+      isTrue,
+    );
   });
   testWidgets(
     'a FINAL snapshot alone never claims two confirmations or verified parties',

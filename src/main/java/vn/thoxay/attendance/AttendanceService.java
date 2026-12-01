@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 @Service @RequiredArgsConstructor
 public class AttendanceService {
+ public static final int GPS_RADIUS_METERS=500, MAX_GPS_ACCURACY_METERS=200;
  private final AttendanceRepository records;
  private final AttendanceCorrectionRepository corrections;
  private final WorkLogRepository logs;
@@ -126,8 +127,8 @@ public class AttendanceService {
  /** Caller holds the job lock; the attendance/review operations acquire that same lock. */
  public void requirePayable(JobApplication a,int days){if(!a.getJob().isAttendanceRequired()&&!records.existsByApplicationId(a.getId()))return;long total=records.total(a.getId()),approved=records.approved(a.getId());if(total==0||total!=approved||days!=approved)throw conflict("Ngày thanh toán phải khớp toàn bộ ngày đã check-out và ảnh được nghiệm thu ("+approved+"/"+total+" ngày)");}
  private String proof(Job j,AttendanceController.Proof p){if(p.qrToken()!=null&&!p.qrToken().isBlank()){var c=codes.findById(j.getId()).orElseThrow(()->conflict("Chủ thầu chưa tạo mã ca làm"));if(!c.getExpiresAt().isAfter(clock.instant())||!MessageDigest.isEqual(c.getTokenHash().getBytes(StandardCharsets.US_ASCII),hash(p.qrToken()).getBytes(StandardCharsets.US_ASCII)))throw conflict("Mã ca làm sai hoặc đã hết hạn; xin mã mới từ chủ thầu");return "QR";}
-  if(p.latitude()==null||p.longitude()==null||p.accuracyMeters()==null||!Double.isFinite(p.latitude())||!Double.isFinite(p.longitude())||!Double.isFinite(p.accuracyMeters())||p.accuracyMeters()<=0||p.accuracyMeters()>100)throw conflict("Cần GPS chính xác trong 100m; hãy ra nơi thoáng hoặc dùng mã QR ca làm");
-  double lat=p.latitude(),lng=p.longitude();double h=Math.pow(Math.sin(Math.toRadians(j.getLatitude()-lat)/2),2)+Math.cos(Math.toRadians(lat))*Math.cos(Math.toRadians(j.getLatitude()))*Math.pow(Math.sin(Math.toRadians(j.getLongitude()-lng)/2),2);double meters=6371000*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));if(meters>200)throw conflict("Bạn cần ở trong bán kính 200m quanh công trình để chấm công GPS");return "GPS";
+  if(p.latitude()==null||p.longitude()==null||p.accuracyMeters()==null||!Double.isFinite(p.latitude())||!Double.isFinite(p.longitude())||!Double.isFinite(p.accuracyMeters())||p.accuracyMeters()<=0||p.accuracyMeters()>MAX_GPS_ACCURACY_METERS)throw conflict("GPS đang sai số quá 200m; hãy ra nơi thoáng hoặc dùng mã QR ca làm");
+  double lat=p.latitude(),lng=p.longitude();double h=Math.pow(Math.sin(Math.toRadians(j.getLatitude()-lat)/2),2)+Math.cos(Math.toRadians(lat))*Math.cos(Math.toRadians(j.getLatitude()))*Math.pow(Math.sin(Math.toRadians(j.getLongitude()-lng)/2),2);double meters=6371000*2*Math.asin(Math.sqrt(Math.max(0,Math.min(1,h))));if(meters>GPS_RADIUS_METERS)throw conflict("Bạn cần ở trong bán kính 500m quanh công trình để chấm công GPS");return "GPS";
  }
  private JobApplication locked(Long id){var jobId=applications.findJobIdById(id).orElseThrow(this::missing);jobs.findLockedById(jobId).orElseThrow(this::missing);return applications.findById(id).orElseThrow(this::missing);}
  private void authorize(JobApplication a){var u=current.get();if(u.getRole()!=Role.ROLE_ADMIN&&!u.getId().equals(a.getWorker().getId())&&!u.getId().equals(a.getJob().getContractor().getId()))throw missing();}

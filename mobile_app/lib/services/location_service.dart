@@ -43,7 +43,7 @@ class LocationService {
       );
     } on TimeoutException {
       throw const LocationFailure(
-        'Chưa lấy được GPS. Hãy thử lại hoặc chọn vị trí tìm việc.',
+        'Chưa lấy được GPS. Hãy thử lại ở nơi thoáng. Khi chấm công, bạn có thể dùng QR hoặc mã ca làm từ chủ thầu.',
       );
     } on LocationServiceDisabledException {
       throw const LocationFailure('Dịch vụ GPS đang tắt.');

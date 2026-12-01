@@ -327,7 +327,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                       const SizedBox(height: 8),
                       Text(
                         _worker
-                            ? 'Chấm công tại công trường trong 200m, hoặc dùng mã ca làm chủ thầu cấp. Ảnh cuối ngày cần được nghiệm thu trước thanh toán.'
+                            ? 'Chấm công tại công trường trong 500m, hoặc dùng mã ca làm chủ thầu cấp. Ảnh cuối ngày cần được nghiệm thu trước thanh toán.'
                             : 'Chọn ngày để xem giờ vào/ra và nghiệm thu ảnh của ngày đó. QR luôn dành cho ca hôm nay và có hiệu lực 5 phút. Đánh giá và thanh toán nằm ở trang quản lý công trình.',
                       ),
                       if (widget.job.attendanceRequired)

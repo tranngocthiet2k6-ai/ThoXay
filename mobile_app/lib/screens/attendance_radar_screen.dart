@@ -1,3 +1,4 @@
+import '../models/attendance_policy.dart';
 import '../widgets/checkout_confirmation.dart';
 import '../widgets/checkout_correction_actions.dart';
 import '../widgets/modern_controls.dart';
@@ -34,11 +35,11 @@ double attendanceDistance(GeoPoint worker, GeoPoint job) {
 }
 
 bool validAttendancePosition(GeoPoint worker, GeoPoint job) =>
-    attendanceDistance(worker, job) <= 200 &&
+    attendanceDistance(worker, job) <= attendanceRadiusMeters &&
     worker.accuracyMeters != null &&
     worker.accuracyMeters!.isFinite &&
     worker.accuracyMeters! > 0 &&
-    worker.accuracyMeters! <= 100;
+    worker.accuracyMeters! <= attendanceAccuracyMeters;
 
 class AttendanceRadarScreen extends StatefulWidget {
   const AttendanceRadarScreen({
@@ -195,11 +196,11 @@ class _AttendanceRadarScreenState extends State<AttendanceRadarScreen> {
               height: 320,
               child: OsmMapView(
                 center: _site,
-                initialZoom: 17,
+                initialZoom: 15.5,
                 circles: [
                   CircleMarker(
                     point: LatLng(_site.latitude, _site.longitude),
-                    radius: 200,
+                    radius: attendanceRadiusMeters,
                     useRadiusInMeter: true,
                     color: accent.withValues(alpha: .14),
                     borderColor: accent,
@@ -275,7 +276,7 @@ class _AttendanceRadarScreenState extends State<AttendanceRadarScreen> {
                       Expanded(
                         child: Text(
                           valid
-                              ? 'Trong vùng hợp lệ ≤ 200m'
+                              ? 'Trong vùng hợp lệ ≤ 500m'
                               : point == null
                               ? 'Cấp quyền để kiểm tra vị trí'
                               : 'Chưa đạt khoảng cách hoặc độ chính xác GPS',

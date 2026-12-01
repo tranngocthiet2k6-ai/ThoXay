@@ -76,7 +76,7 @@ class _QrGpsStatusState extends State<QrGpsStatus> {
         subtitle: Text(
           _error ??
               (_ready
-                  ? 'Vị trí sẽ được kiểm tra lại khi chấm công trong 200m.'
+                  ? 'Vị trí sẽ được kiểm tra lại khi chấm công trong 500m.'
                   : 'Chạm để kiểm tra quyền và vị trí hiện tại.'),
           style: TextStyle(fontSize: 10, color: palette.muted),
         ),

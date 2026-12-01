@@ -168,7 +168,7 @@ class _JobMapPreviewState extends State<JobMapPreview> {
               children: [
                 const Expanded(
                   child: Text(
-                    'Vòng 200m quanh công trình',
+                    'Vòng 500m quanh công trình',
                     style: TextStyle(fontSize: 10, color: Color(0xff64748b)),
                   ),
                 ),
