@@ -16,12 +16,14 @@ class WeatherCard extends StatefulWidget {
     required this.areaLabel,
     this.refreshToken,
     this.compact = false,
+    this.summary = false,
   });
   final ApiService api;
   final double latitude, longitude;
   final String areaLabel;
   final Object? refreshToken;
   final bool compact;
+  final bool summary;
   @override
   State<WeatherCard> createState() => _WeatherCardState();
 }
@@ -85,6 +87,7 @@ class _WeatherCardState extends State<WeatherCard> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context), weather = _weather;
+    if (widget.summary) return _summary(context);
     if (_loading) {
       return const ShimmerSurface(
         child: Padding(
@@ -210,6 +213,113 @@ class _WeatherCardState extends State<WeatherCard> with WidgetsBindingObserver {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _summary(BuildContext context) {
+    final weather = _weather, theme = Theme.of(context);
+    final available =
+        weather?.available == true && weather?.temperature != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        InkWell(
+          key: const ValueKey('header-weather'),
+          borderRadius: BorderRadius.circular(12),
+          onTap: _loading
+              ? null
+              : available
+              ? () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: WeatherCard(
+                      api: widget.api,
+                      latitude: widget.latitude,
+                      longitude: widget.longitude,
+                      areaLabel: widget.areaLabel,
+                    ),
+                  ),
+                )
+              : _load,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Icon(
+                      !available
+                          ? Icons.cloud_off_outlined
+                          : weather!.storm
+                          ? Icons.thunderstorm_outlined
+                          : weather.wet
+                          ? Icons.umbrella_outlined
+                          : weather.isDay
+                          ? Icons.wb_sunny_outlined
+                          : Icons.nightlight_outlined,
+                      size: 24,
+                      color: weather?.storm == true
+                          ? theme.colorScheme.error
+                          : theme.colorScheme.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        _loading
+                            ? 'Đang tải…'
+                            : available
+                            ? '${weather!.temperature!.round()}°C'
+                            : 'Thử lại',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  _loading
+                      ? 'Thời tiết'
+                      : available
+                      ? weather!.label
+                      : 'Chưa có thời tiết',
+                  textAlign: TextAlign.right,
+                  style: theme.textTheme.bodySmall,
+                ),
+                Text(
+                  widget.areaLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelSmall,
+                ),
+                if (available)
+                  Text(
+                    'Open-Meteo · CC BY 4.0${weather!.stale ? ' · Lưu gần nhất' : ''}',
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.labelSmall,
+                  ),
+                if (available &&
+                    (weather!.storm ||
+                        weather.wet ||
+                        (weather.wind ?? 0) >= 40 ||
+                        (weather.apparent ?? 0) >= 35))
+                  Text(
+                    weather.advice,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

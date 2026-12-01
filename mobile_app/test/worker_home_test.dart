@@ -254,7 +254,15 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Việc của tôi').last);
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Hủy việc đang làm'));
+      await tester.scrollUntilVisible(
+        find.text('Hủy việc đang làm'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Hủy việc đang làm')),
+        alignment: .5,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hủy việc đang làm'));
       await tester.pumpAndSettle();
@@ -266,6 +274,16 @@ void main() {
       await tester.tap(find.text('Tiếp tục làm việc'));
       await tester.pumpAndSettle();
       expect(api.cancelCalls, 0);
+      await tester.scrollUntilVisible(
+        find.text('Hủy việc đang làm'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.text('Hủy việc đang làm')),
+        alignment: .5,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Hủy việc đang làm'));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -416,6 +434,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Việc của tôi').last);
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Gọi chủ thầu: 0900000002'),
+      180,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Gọi chủ thầu: 0900000002'), findsOneWidget);
     expect(find.text('Nhắn tin'), findsOneWidget);
     expect(find.text('Hủy việc đang làm'), findsOneWidget);

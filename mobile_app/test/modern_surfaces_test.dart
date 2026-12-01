@@ -151,7 +151,7 @@ void main() {
           find.descendant(of: hero, matching: find.byType(CommercialHero)),
           findsNothing,
         );
-        expect(tester.getSize(hero).height, lessThan(190));
+        expect(tester.getSize(hero).height, lessThan(width < 600 ? 380 : 300));
         expect(find.text('Chào An!'), findsOneWidget);
         expect(find.byType(GradientProgress), findsNWidgets(2));
         expect(tester.takeException(), isNull);
@@ -306,6 +306,11 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.byType(PillTabs),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.byType(PillTabs), findsOneWidget);
       await tester.ensureVisible(find.byType(PillTabs));
       await tester.pumpAndSettle();

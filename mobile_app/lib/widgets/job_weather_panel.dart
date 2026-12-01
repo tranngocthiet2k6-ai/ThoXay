@@ -12,25 +12,37 @@ class JobWeatherPanel extends StatelessWidget {
     required this.selected,
     required this.onChanged,
     this.refreshToken,
+    this.summary = false,
   });
   final ApiService api;
   final List<Job> jobs;
   final Job selected;
   final ValueChanged<Job> onChanged;
   final Object? refreshToken;
+  final bool summary;
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        'Thời tiết công trình',
-        style: Theme.of(context).textTheme.titleMedium,
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
+      if (!summary)
+        Text(
+          'Thời tiết công trình',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+      if (!summary) const SizedBox(height: 8),
+      if (summary)
+        WeatherCard(
+          api: api,
+          latitude: selected.latitude,
+          longitude: selected.longitude,
+          areaLabel: '${selected.title} · ${selected.address}',
+          refreshToken: refreshToken,
+          summary: true,
+        ),
+      TextButton.icon(
         key: const ValueKey('choose-weather-job'),
         icon: const Icon(Icons.search),
-        label: const Text('Chọn / tìm công trình'),
+        label: Text(summary ? 'Đổi công trình' : 'Chọn / tìm công trình'),
         onPressed: () async {
           final job = await showSearch<Job?>(
             context: context,
@@ -39,14 +51,15 @@ class JobWeatherPanel extends StatelessWidget {
           if (context.mounted && job != null) onChanged(job);
         },
       ),
-      const SizedBox(height: 8),
-      WeatherCard(
-        api: api,
-        latitude: selected.latitude,
-        longitude: selected.longitude,
-        areaLabel: '${selected.title} · ${selected.address}',
-        refreshToken: refreshToken,
-      ),
+      if (!summary) const SizedBox(height: 8),
+      if (!summary)
+        WeatherCard(
+          api: api,
+          latitude: selected.latitude,
+          longitude: selected.longitude,
+          areaLabel: '${selected.title} · ${selected.address}',
+          refreshToken: refreshToken,
+        ),
     ],
   );
 }

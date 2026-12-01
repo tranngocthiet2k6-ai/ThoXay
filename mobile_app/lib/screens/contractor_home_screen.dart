@@ -200,6 +200,21 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
                   sliver: SliverToBoxAdapter(
                     child: HeroGreeting(
                       api: widget.api,
+                      weather: _weatherJob == null
+                          ? const Text(
+                              'Thời tiết sẽ hiện theo vị trí công trình.',
+                              textAlign: TextAlign.right,
+                            )
+                          : JobWeatherPanel(
+                              summary: true,
+                              api: widget.api,
+                              jobs: _jobs,
+                              selected: _weatherJob!,
+                              refreshToken: _jobs,
+                              onChanged: (job) =>
+                                  setState(() => _weatherJobId = job.id),
+                            ),
+                      refreshToken: _jobs,
                       title: 'Công trình của tôi',
                       subtitle: _loading
                           ? 'Đang cập nhật công trình của bạn…'
@@ -241,15 +256,6 @@ class _ContractorHomeContentState extends State<ContractorHomeContent> {
                           ),
                         ),
                         if (_weatherJob != null) ...[
-                          const SizedBox(height: 16),
-                          JobWeatherPanel(
-                            api: widget.api,
-                            jobs: _jobs,
-                            selected: _weatherJob!,
-                            refreshToken: _jobs,
-                            onChanged: (job) =>
-                                setState(() => _weatherJobId = job.id),
-                          ),
                           const SizedBox(height: 16),
                           SizedBox(
                             key: _mapKey,

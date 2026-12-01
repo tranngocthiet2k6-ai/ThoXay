@@ -1,3 +1,4 @@
+import 'package:tho_xay_mobile/screens/leaderboard_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -200,40 +201,17 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     },
   );
-  testWidgets(
-    'home tier badge opens four actual tiers, live progress and honest fee policy',
-    (tester) async {
-      final api = RoleTierApi();
-      await mount(tester, api);
-      await tester.tap(find.text('Bậc Đồng'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TierDetailsScreen), findsOneWidget);
-      expect(find.textContaining('Tiến trình lên Bạc:'), findsOneWidget);
-      for (final label in [
-        'Bậc Đồng',
-        'Bậc Bạc',
-        'Bậc Vàng',
-        'Bậc Kim Cương',
-      ]) {
-        final badge = find.widgetWithText(TierBadge, label).last;
-        await tester.scrollUntilVisible(
-          badge,
-          300,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await tester.pumpAndSettle();
-        expect(badge, findsOneWidget);
-      }
-      await tester.scrollUntilVisible(
-        find.text('Giảm phí theo bậc chưa áp dụng.'),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text('Giảm phí theo bậc chưa áp dụng.'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox());
-    },
-  );
+  testWidgets('home tier badge opens the worker leaderboard directly', (
+    tester,
+  ) async {
+    final api = RoleTierApi();
+    await mount(tester, api);
+    await tester.tap(find.widgetWithText(TierBadge, 'Bậc Đồng'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LeaderboardScreen), findsOneWidget);
+    expect(find.text('Bảng xếp hạng thợ'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'profile badge also opens tier details without changing the active tab',
     (tester) async {

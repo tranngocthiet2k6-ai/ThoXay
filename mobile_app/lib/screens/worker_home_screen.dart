@@ -389,6 +389,31 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
     }
   }
 
+  Widget _headerWeather() => Column(
+    crossAxisAlignment: CrossAxisAlignment.end,
+    children: [
+      if (_position != null)
+        WeatherCard(
+          summary: true,
+          api: widget.api,
+          latitude: _position!.latitude,
+          longitude: _position!.longitude,
+          areaLabel: 'Khu vực đang tìm việc',
+          refreshToken: _jobs,
+        )
+      else
+        const Text(
+          'Chọn khu vực trên bản đồ để xem thời tiết.',
+          textAlign: TextAlign.right,
+        ),
+      TextButton.icon(
+        onPressed: _loading ? null : _selectPosition,
+        icon: const Icon(Icons.location_on_outlined, size: 16),
+        label: Text(_position == null ? 'Chọn khu vực' : 'Đổi khu vực'),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     body: Column(
@@ -410,6 +435,8 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                       children: [
                         HeroGreeting(
                           api: widget.api,
+                          weather: _headerWeather(),
+                          refreshToken: _jobs,
                           availability: _available,
                           onAvailabilityChanged:
                               _loading ||
@@ -455,42 +482,6 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                               ),
                             ),
                           ),
-                        ],
-                        if (_tab == 0) ...[
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Thời tiết nơi tìm việc',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _loading ? null : _selectPosition,
-                                child: Text(
-                                  _position == null
-                                      ? 'Chọn khu vực'
-                                      : 'Đổi khu vực',
-                                ),
-                              ),
-                            ],
-                          ),
-                          if (_position == null)
-                            const Text(
-                              'Chọn khu vực trên bản đồ để xem thời tiết.',
-                            )
-                          else
-                            WeatherCard(
-                              compact: true,
-                              api: widget.api,
-                              latitude: _position!.latitude,
-                              longitude: _position!.longitude,
-                              areaLabel: 'Khu vực đang tìm việc',
-                              refreshToken: _jobs,
-                            ),
                         ],
                         if (_tab == 0 &&
                             _available == true &&
@@ -616,7 +607,6 @@ class _WorkerHomeContentState extends State<WorkerHomeContent> {
                             key: _mapKey,
                             child: JobMapPreview(
                               compact: true,
-                              showPreview: false,
                               onSavedJobs: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                   builder: (_) => SavedScreen(

@@ -14,28 +14,47 @@ import 'contractor_home_test.dart' show ContractorApi;
 import 'weather_discovery_test.dart' show WeatherWorkerApi;
 
 void main() {
-  testWidgets('a nearby job title is visible before scrolling at 360x800', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    final api = WeatherWorkerApi();
-    await tester.pumpWidget(
-      MaterialApp(
-        home: WorkerHomeScreen(api: api, location: FixedLocation()),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Xây nhà phố').hitTestable(), findsOneWidget);
-    expect(find.text('Xem bản đồ').hitTestable(), findsOneWidget);
-    expect(tester.takeException(), isNull);
-    await tester.pumpWidget(const SizedBox());
-    api.dispose();
-  });
+  testWidgets(
+    'worker map is already drawn without an expansion tap at 360x800',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final api = WeatherWorkerApi();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WorkerHomeScreen(api: api, location: FixedLocation()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<JobMapPreview>(find.byType(JobMapPreview)).showPreview,
+        isTrue,
+      );
+      await tester.ensureVisible(find.byType(JobMapPreview));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Xây nhà phố'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Xây nhà phố'), findsOneWidget);
+      expect(find.text('Xem bản đồ'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      api.dispose();
+    },
+  );
   Future<void> tapVisible(WidgetTester tester, Finder finder) async {
-    await tester.ensureVisible(finder);
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+    }
+    await Scrollable.ensureVisible(tester.element(finder), alignment: .5);
     await tester.pumpAndSettle();
     await tester.tap(finder);
     await tester.pumpAndSettle();

@@ -26,6 +26,7 @@ class TierBadge extends StatelessWidget {
     };
     return Align(
       alignment: Alignment.centerLeft,
+      widthFactor: 1,
       child: Semantics(
         button: onTap != null,
         child: InkWell(

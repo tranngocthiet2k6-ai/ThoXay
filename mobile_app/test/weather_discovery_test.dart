@@ -6,6 +6,7 @@ import 'package:tho_xay_mobile/screens/contractor_home_screen.dart';
 import 'package:tho_xay_mobile/screens/worker_home_screen.dart';
 import 'package:tho_xay_mobile/services/location_service.dart';
 import 'package:tho_xay_mobile/widgets/job_weather_panel.dart';
+import 'package:tho_xay_mobile/widgets/hero_greeting.dart';
 
 import 'contractor_home_test.dart' show ContractorApi;
 import 'worker_home_test.dart' show WorkerApi, FixedLocation;
@@ -69,7 +70,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Thời tiết nơi tìm việc'), findsOneWidget);
+      expect(find.byType(HeroGreeting), findsOneWidget);
       expect(find.text('Chọn khu vực'), findsOneWidget);
       expect(
         find.text('Chọn khu vực trên bản đồ để xem thời tiết.'),
@@ -157,9 +158,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Thời tiết nơi tìm việc'), findsOneWidget);
+    expect(find.byType(HeroGreeting), findsOneWidget);
     expect(find.text('Đổi khu vực'), findsOneWidget);
-    expect(find.text('28°C · Nhiều mây'), findsOneWidget);
+    expect(find.text('28°C'), findsOneWidget);
+    expect(find.text('Nhiều mây'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     api.dispose();
   });
