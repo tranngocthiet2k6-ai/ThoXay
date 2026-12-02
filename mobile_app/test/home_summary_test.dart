@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -23,12 +24,14 @@ import 'package:tho_xay_mobile/widgets/tier_badge.dart';
 
 class SummaryApi extends ApiService {
   bool contractor = false, failWallet = false;
+  String? fullName;
+  int weatherCode = 3;
   Completer<WalletBalance>? pending;
   @override
   AuthSession? get session => AuthSession(
     token: 'qa',
     userId: contractor ? 2 : 3,
-    fullName: contractor ? 'Trần Văn Anh Vũ' : 'Trần Ngọc Thiết',
+    fullName: fullName ?? (contractor ? 'Trần Văn Anh Vũ' : 'Trần Ngọc Thiết'),
     phoneNumber: contractor ? '0900000002' : '0900000003',
     role: contractor ? 'ROLE_CONTRACTOR' : 'ROLE_WORKER',
     expiresAt: DateTime(2040),
@@ -90,13 +93,12 @@ class SummaryApi extends ApiService {
   @override
   Future<bool> availability() async => true;
   @override
-  Future<AreaWeather> weather(double lat, double lng) async =>
-      const AreaWeather(
-        available: true,
-        stale: false,
-        temperature: 28,
-        code: 3,
-      );
+  Future<AreaWeather> weather(double lat, double lng) async => AreaWeather(
+    available: true,
+    stale: false,
+    temperature: 28,
+    code: weatherCode,
+  );
   void switchAccount() {
     contractor = true;
     pending = null;
@@ -110,6 +112,88 @@ class SummaryLocation extends LocationService {
 }
 
 void main() {
+  for (final dark in [false, true]) {
+    testWidgets(
+      'small summary supports large text and rainy weather dark=$dark',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 1400);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final api = SummaryApi()
+          ..fullName = 'Nguyễn Trần Hoàng Ngọc Thiết'
+          ..weatherCode = 51;
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.forRole(
+              'ROLE_WORKER',
+              brightness: dark ? Brightness.dark : Brightness.light,
+            ),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(1.6)),
+              child: child!,
+            ),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: HeroGreeting(
+                  api: api,
+                  title: '',
+                  subtitle: '',
+                  availability: true,
+                  onAvailabilityChanged: (_) {},
+                  weather: WeatherCard(
+                    api: api,
+                    latitude: 16,
+                    longitude: 107,
+                    areaLabel: 'Khu vực đang tìm việc',
+                    summary: true,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final frame = find.byKey(const ValueKey('home-account-summary'));
+        final background = tester.widget<Material>(frame).color!;
+        final bodyTheme = Theme.of(tester.element(find.text('Số dư khả dụng')));
+        double contrast(Color a, Color b) =>
+            (math.max(a.computeLuminance(), b.computeLuminance()) + .05) /
+            (math.min(a.computeLuminance(), b.computeLuminance()) + .05);
+        expect(
+          contrast(bodyTheme.textTheme.bodySmall!.color!, background),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(
+          contrast(bodyTheme.colorScheme.primary, background),
+          greaterThanOrEqualTo(4.5),
+        );
+        await tester.tap(find.byKey(const ValueKey('header-weather')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Mưa/ẩm ướt: chú ý bề mặt trơn và thiết bị điện.'),
+          findsOneWidget,
+        );
+        final advice = tester.element(
+          find.text('Mưa/ẩm ướt: chú ý bề mặt trơn và thiết bị điện.'),
+        );
+        final popupTheme = Theme.of(advice);
+        expect(
+          contrast(
+            popupTheme.textTheme.bodySmall!.color!,
+            popupTheme.cardTheme.color!,
+          ),
+          greaterThanOrEqualTo(4.5),
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+        api.dispose();
+      },
+    );
+  }
   for (final width in [320.0, 390.0, 1366.0]) {
     for (final contractor in [false, true]) {
       testWidgets(

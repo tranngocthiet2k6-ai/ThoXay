@@ -161,7 +161,52 @@ class _HeroGreetingState extends State<HeroGreeting>
   );
   @override
   Widget build(BuildContext context) {
-    final palette = AppPalette.of(context), theme = Theme.of(context);
+    // Popups opened from this card also need matching dark component surfaces.
+    final theme = AppTheme.forRole(
+      widget.api.session?.role ?? 'ROLE_WORKER',
+      brightness: Brightness.dark,
+    );
+    const navy = Color(0xff101b33), lime = Color(0xffc3ef62);
+    const footer = Color(0xff253149), muted = Color(0xffc1cddc);
+    const white = Color(0xfff5f8fd);
+    final cardTheme = theme.copyWith(
+      brightness: Brightness.dark,
+      colorScheme: theme.colorScheme.copyWith(
+        brightness: Brightness.dark,
+        primary: lime,
+        onPrimary: navy,
+        surface: navy,
+        onSurface: white,
+        onSurfaceVariant: muted,
+        surfaceContainerHighest: footer,
+        outline: const Color(0xff8292a9),
+        error: const Color(0xffffd29b),
+      ),
+      textTheme: theme.textTheme
+          .apply(bodyColor: white, displayColor: white)
+          .copyWith(
+            bodySmall: theme.textTheme.bodySmall?.copyWith(color: muted),
+            labelSmall: theme.textTheme.labelSmall?.copyWith(color: muted),
+          ),
+      iconTheme: const IconThemeData(color: muted),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: lime,
+          disabledForegroundColor: muted,
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? navy : muted,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected) ? lime : footer,
+        ),
+        trackOutlineColor: WidgetStateProperty.all(muted),
+      ),
+    );
     final worker =
         widget.api.session?.role == 'ROLE_WORKER' ||
         widget.availability != null;
@@ -171,166 +216,199 @@ class _HeroGreetingState extends State<HeroGreeting>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ServerConnectionNotice(api: widget.api),
-        Container(
-          key: const ValueKey('home-account-summary'),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: palette.border),
-          ),
-          child: LayoutBuilder(
-            builder: (context, bounds) {
-              final wide = bounds.maxWidth >= 660;
-              final balance = Row(
-                children: [
-                  Expanded(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      onTap: () => _open(WalletScreen(api: widget.api)),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Số dư khả dụng',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              _hideBalance
-                                  ? '•••••• đ'
-                                  : _balance != null
-                                  ? money(_balance!.main.toDouble())
-                                  : _loading
-                                  ? 'Đang tải…'
-                                  : 'Chưa tải được',
-                              key: const ValueKey('home-wallet-balance'),
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
+        Theme(
+          data: cardTheme,
+          child: Material(
+            key: const ValueKey('home-account-summary'),
+            color: navy,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: lime.withValues(alpha: .65)),
+            ),
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final wide = bounds.maxWidth >= 660;
+                final text = Theme.of(context).textTheme;
+                final identity = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Chào ${name.trim().split(' ').last}!',
+                      maxLines: 2,
+                      style: text.titleLarge?.copyWith(
+                        fontSize: wide ? 26 : 20,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: _hideBalance ? 'Hiện số dư' : 'Ẩn số dư',
-                    onPressed: () =>
-                        setState(() => _hideBalance = !_hideBalance),
-                    icon: Icon(
-                      _hideBalance
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined,
-                    ),
-                  ),
-                  if (!_loading && _balance == null)
-                    IconButton(
-                      tooltip: 'Tải lại tổng quan',
-                      onPressed: _load,
-                      icon: const Icon(Icons.refresh),
-                    ),
-                ],
-              );
-              final metrics = Wrap(
-                spacing: 12,
-                runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: _profile == null
-                        ? null
-                        : () => _open(ReputationScreen(api: widget.api)),
-                    icon: const Icon(Icons.verified_user_outlined, size: 18),
-                    label: Text(
-                      _profile == null
-                          ? 'Uy tín: …'
-                          : 'Uy tín ${_profile!.reputationScore}/100',
-                    ),
-                  ),
-                  if (worker && rank != null)
-                    TierBadge(
-                      tier: rank,
-                      onTap: () => _open(LeaderboardScreen(api: widget.api)),
-                    )
-                  else
-                    TextButton.icon(
-                      onPressed: () =>
-                          _open(LeaderboardScreen(api: widget.api)),
-                      icon: const Icon(Icons.leaderboard_outlined, size: 20),
-                      label: const Text('Xếp hạng thợ'),
-                    ),
-                ],
-              );
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Chào ${name.trim().split(' ').last}!',
-                              maxLines: 2,
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontSize: wide ? 28 : 22,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              name,
-                              maxLines: 2,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (widget.weather != null) ...[
-                        const SizedBox(width: 12),
-                        SizedBox(
-                          width: wide ? 280 : bounds.maxWidth * .44,
-                          child: widget.weather,
-                        ),
-                      ],
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (wide)
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(child: balance),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              metrics,
-                              if (worker) _availability(context),
-                            ],
-                          ),
-                        ),
-                      ],
-                    )
-                  else ...[
-                    balance,
                     const SizedBox(height: 8),
-                    metrics,
-                    if (worker)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _availability(context),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: lime,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        name,
+                        style: text.bodySmall?.copyWith(
+                          color: navy,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    if (worker && rank != null)
+                      TierBadge(
+                        tier: rank,
+                        onTap: () => _open(LeaderboardScreen(api: widget.api)),
+                      )
+                    else
+                      TextButton.icon(
+                        onPressed: () =>
+                            _open(LeaderboardScreen(api: widget.api)),
+                        icon: const Icon(Icons.leaderboard_outlined, size: 18),
+                        label: const Text('Xếp hạng thợ'),
                       ),
                   ],
-                ],
-              );
-            },
+                );
+                final balance = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Số dư khả dụng', style: text.bodySmall),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => _open(WalletScreen(api: widget.api)),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              child: Text(
+                                _hideBalance
+                                    ? '•••••• đ'
+                                    : _balance != null
+                                    ? money(_balance!.main.toDouble())
+                                    : _loading
+                                    ? 'Đang tải…'
+                                    : 'Chưa tải được',
+                                key: const ValueKey('home-wallet-balance'),
+                                style: text.headlineSmall?.copyWith(
+                                  fontSize: wide ? 32 : 26,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton(
+                          tooltip: _hideBalance ? 'Hiện số dư' : 'Ẩn số dư',
+                          onPressed: () =>
+                              setState(() => _hideBalance = !_hideBalance),
+                          icon: Icon(
+                            _hideBalance
+                                ? Icons.visibility_off_outlined
+                                : Icons.visibility_outlined,
+                          ),
+                        ),
+                        if (!_loading && _balance == null)
+                          IconButton(
+                            tooltip: 'Tải lại tổng quan',
+                            onPressed: _load,
+                            icon: const Icon(Icons.refresh),
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+                final actions = [
+                  Expanded(
+                    child: TextButton.icon(
+                      key: const ValueKey('home-wallet-action'),
+                      onPressed: () => _open(WalletScreen(api: widget.api)),
+                      icon: const Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 20,
+                      ),
+                      label: const Text('Ví & giao dịch'),
+                    ),
+                  ),
+                  Expanded(
+                    child: TextButton.icon(
+                      onPressed: _profile == null
+                          ? null
+                          : () => _open(ReputationScreen(api: widget.api)),
+                      icon: const Icon(Icons.verified_user_outlined, size: 20),
+                      label: Text(
+                        _profile == null
+                            ? 'Uy tín: …'
+                            : 'Uy tín ${_profile!.reputationScore}/100',
+                      ),
+                    ),
+                  ),
+                ];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(wide ? 20 : 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    identity,
+                                    if (wide) ...[
+                                      const SizedBox(height: 4),
+                                      balance,
+                                    ],
+                                  ],
+                                ),
+                              ),
+                              if (widget.weather != null) ...[
+                                const SizedBox(width: 12),
+                                SizedBox(
+                                  width: wide
+                                      ? 240
+                                      : (bounds.maxWidth - 44) * .43,
+                                  child: widget.weather,
+                                ),
+                              ],
+                            ],
+                          ),
+                          if (!wide) ...[const SizedBox(height: 12), balance],
+                          if (worker && !wide) _availability(context),
+                        ],
+                      ),
+                    ),
+                    ColoredBox(
+                      color: footer,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        child: Row(
+                          children: [
+                            ...actions,
+                            if (worker && wide)
+                              Expanded(child: _availability(context)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ],

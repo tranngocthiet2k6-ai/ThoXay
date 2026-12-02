@@ -307,7 +307,7 @@ class _WeatherCardState extends State<WeatherCard> with WidgetsBindingObserver {
                         (weather.wind ?? 0) >= 40 ||
                         (weather.apparent ?? 0) >= 35))
                   Text(
-                    weather.advice,
+                    'Lưu ý thời tiết · Chạm xem',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.right,
