@@ -91,7 +91,7 @@ class QrScanSurface extends StatelessWidget {
           ? const Color(0xff6b6044)
           : const Color(0xff405049),
       minimumSize: const Size(106, 44),
-      textStyle: const TextStyle(fontSize: 11),
+      textStyle: const TextStyle(fontFamily: 'PlusJakartaSans', fontSize: 11),
       shape: const StadiumBorder(),
     ),
     onPressed: onTap,
