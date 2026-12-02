@@ -96,7 +96,8 @@ class _AttendanceRadarScreenState extends State<AttendanceRadarScreen> {
     try {
       final history = await widget.api.attendance(widget.applicationId);
       if (mounted) setState(() => _data = history);
-      final p = await (widget.location ?? LocationService()).currentPosition();
+      final p = await (widget.location ?? LocationService())
+          .attendancePosition();
       if (mounted) {
         setState(() {
           _point = p;
@@ -133,7 +134,7 @@ class _AttendanceRadarScreenState extends State<AttendanceRadarScreen> {
       // A fresh sensor reading accompanies every GPS action; the server decides validity.
       final p = qr
           ? null
-          : await (widget.location ?? LocationService()).currentPosition();
+          : await (widget.location ?? LocationService()).attendancePosition();
       final data = await widget.api.markAttendance(
         widget.applicationId,
         _today != null,

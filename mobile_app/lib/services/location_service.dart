@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import '../models/attendance_policy.dart';
+
 class GeoPoint {
   const GeoPoint(this.latitude, this.longitude, {this.accuracyMeters});
   final double latitude, longitude;
@@ -15,6 +17,26 @@ class LocationFailure implements Exception {
 }
 
 class LocationService {
+  Future<GeoPoint> attendancePosition() async {
+    double? bestAccuracy;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final point = await currentPosition();
+      final accuracy = point.accuracyMeters;
+      if (accuracy != null && accuracy.isFinite && accuracy > 0) {
+        if (accuracy <= attendanceAccuracyMeters) return point;
+        if (bestAccuracy == null || accuracy < bestAccuracy) {
+          bestAccuracy = accuracy;
+        }
+      }
+    }
+    final detail = bestAccuracy == null
+        ? 'Thiết bị chưa cung cấp độ chính xác GPS.'
+        : 'Sai số GPS tốt nhất khoảng ±${bestAccuracy.ceil()} m, vượt mức 200 m.';
+    throw LocationFailure(
+      '$detail Đã lấy lại vị trí nhưng chưa đủ chính xác. Bật vị trí chính xác hoặc thử trên điện thoại ở nơi thoáng; bạn có thể quét QR, chọn ảnh QR hoặc nhập mã ca làm từ chủ thầu.',
+    );
+  }
+
   Future<GeoPoint> currentPosition() async {
     if (!await Geolocator.isLocationServiceEnabled()) {
       throw const LocationFailure('Hãy bật dịch vụ vị trí GPS trên thiết bị.');

@@ -114,7 +114,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     });
     try {
       final point = qr == null
-          ? await (widget.location ?? LocationService()).currentPosition()
+          ? await (widget.location ?? LocationService()).attendancePosition()
           : null;
       final data = await widget.api.markAttendance(
         widget.applicationId!,
