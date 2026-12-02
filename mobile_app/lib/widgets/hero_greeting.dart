@@ -161,21 +161,22 @@ class _HeroGreetingState extends State<HeroGreeting>
   );
   @override
   Widget build(BuildContext context) {
-    // Popups opened from this card also need matching dark component surfaces.
-    final theme = AppTheme.forRole(
-      widget.api.session?.role ?? 'ROLE_WORKER',
-      brightness: Brightness.dark,
-    );
-    const navy = Color(0xff101b33), lime = Color(0xffc3ef62);
-    const footer = Color(0xff253149), muted = Color(0xffc1cddc);
-    const white = Color(0xfff5f8fd);
+    final worker =
+        widget.api.session?.role == 'ROLE_WORKER' ||
+        widget.availability != null;
+    final role = worker ? 'ROLE_WORKER' : 'ROLE_CONTRACTOR';
+    // Keep readable popup surfaces while the account card uses its role color.
+    final theme = AppTheme.forRole(role, brightness: Brightness.dark);
+    final roleColor = worker ? AppTheme.workerAmber : AppTheme.contractorBlue;
+    final footer = Color.alphaBlend(const Color(0x29000000), roleColor);
+    const muted = Color(0xfff4f7fc), white = Colors.white;
     final cardTheme = theme.copyWith(
       brightness: Brightness.dark,
       colorScheme: theme.colorScheme.copyWith(
         brightness: Brightness.dark,
-        primary: lime,
-        onPrimary: navy,
-        surface: navy,
+        primary: white,
+        onPrimary: roleColor,
+        surface: roleColor,
         onSurface: white,
         onSurfaceVariant: muted,
         surfaceContainerHighest: footer,
@@ -191,7 +192,7 @@ class _HeroGreetingState extends State<HeroGreeting>
       iconTheme: const IconThemeData(color: muted),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: lime,
+          foregroundColor: white,
           disabledForegroundColor: muted,
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -199,17 +200,14 @@ class _HeroGreetingState extends State<HeroGreeting>
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? navy : muted,
+          (states) => states.contains(WidgetState.selected) ? roleColor : muted,
         ),
         trackColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected) ? lime : footer,
+          (states) => states.contains(WidgetState.selected) ? white : footer,
         ),
         trackOutlineColor: WidgetStateProperty.all(muted),
       ),
     );
-    final worker =
-        widget.api.session?.role == 'ROLE_WORKER' ||
-        widget.availability != null;
     final name = _profile?.fullName ?? widget.api.session?.fullName ?? 'bạn';
     final rank = _profile?.workerTier;
     return Column(
@@ -220,11 +218,11 @@ class _HeroGreetingState extends State<HeroGreeting>
           data: cardTheme,
           child: Material(
             key: const ValueKey('home-account-summary'),
-            color: navy,
+            color: roleColor,
             clipBehavior: Clip.antiAlias,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
-              side: BorderSide(color: lime.withValues(alpha: .65)),
+              side: BorderSide(color: white.withValues(alpha: .65)),
             ),
             child: LayoutBuilder(
               builder: (context, bounds) {
@@ -248,22 +246,26 @@ class _HeroGreetingState extends State<HeroGreeting>
                         vertical: 6,
                       ),
                       decoration: BoxDecoration(
-                        color: lime,
+                        color: white,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
                         name,
                         style: text.bodySmall?.copyWith(
-                          color: navy,
+                          color: roleColor,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     if (worker && rank != null)
-                      TierBadge(
-                        tier: rank,
-                        onTap: () => _open(LeaderboardScreen(api: widget.api)),
+                      Theme(
+                        data: AppTheme.forRole(role),
+                        child: TierBadge(
+                          tier: rank,
+                          onTap: () =>
+                              _open(LeaderboardScreen(api: widget.api)),
+                        ),
                       )
                     else
                       TextButton.icon(

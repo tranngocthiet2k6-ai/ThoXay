@@ -249,6 +249,14 @@ void main() {
             findsOneWidget,
           );
           expect(find.text('Uy tín 88/100'), findsOneWidget);
+          expect(
+            tester
+                .widget<Material>(
+                  find.byKey(const ValueKey('home-account-summary')),
+                )
+                .color,
+            contractor ? AppTheme.contractorBlue : AppTheme.workerAmber,
+          );
           expect(find.text('28°C'), findsOneWidget);
           final greeting = find.text(contractor ? 'Chào Vũ!' : 'Chào Thiết!');
           expect(
