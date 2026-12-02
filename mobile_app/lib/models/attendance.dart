@@ -66,14 +66,26 @@ class ShiftCode {
   final DateTime expiresAt;
   String get qr =>
       jsonEncode({'type': 'THOXAY_ATTENDANCE', 'jobId': jobId, 'token': token});
+  static bool validToken(String token) =>
+      RegExp(r'^(?:IN_|OUT_)?[A-Za-z0-9_-]{43}$').hasMatch(token);
+  static bool? checkoutForToken(String token) {
+    if (token.length == 46 && token.startsWith('IN_')) return false;
+    if (token.length == 47 && token.startsWith('OUT_')) return true;
+    return null;
+  }
+
+  static bool matchesAction(String token, bool checkout) =>
+      validToken(token) &&
+      (checkoutForToken(token) == null || checkoutForToken(token) == checkout);
   static String? parse(String raw, int jobId) {
+    if (raw.length > 4096) return null;
     try {
       final j = jsonDecode(raw);
       if (j is Map &&
           j['type'] == 'THOXAY_ATTENDANCE' &&
           j['jobId'] == jobId &&
           j['token'] is String &&
-          RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(j['token'] as String)) {
+          validToken(j['token'] as String)) {
         return j['token'] as String;
       }
     } on FormatException {

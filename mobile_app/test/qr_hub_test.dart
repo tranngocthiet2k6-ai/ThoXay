@@ -31,6 +31,7 @@ class QrApi extends AttendanceApi {
   final bool contractor;
   bool accepted = true, expired = false;
   int marks = 0, codes = 0;
+  bool? lastCodeCheckout;
   int? saved;
   @override
   AuthSession get session => AuthSession(
@@ -66,8 +67,9 @@ class QrApi extends AttendanceApi {
   }
 
   @override
-  Future<ShiftCode> shiftCode(int id) async {
+  Future<ShiftCode> shiftCode(int id, {bool? checkout}) async {
     codes++;
+    lastCodeCheckout = checkout;
     return ShiftCode.fromJson({
       'jobId': id,
       'token': 'A' * 43,
@@ -231,10 +233,19 @@ void main() {
       await tester.tap(find.text('QR công trình'));
       await tester.pumpAndSettle();
       expect(api.codes, 0);
-      await tester.tap(find.text('Hiển thị QR điểm danh'));
+      await tester.tap(find.text('Tạo mã vào ca'));
       await tester.pumpAndSettle();
       expect(api.codes, 1);
+      expect(api.lastCodeCheckout, isFalse);
       expect(find.byType(QrImageView), findsOneWidget);
+      await tester.tap(find.text('Đóng'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Tạo mã kết thúc ca'));
+      await tester.tap(find.text('Tạo mã kết thúc ca'));
+      await tester.pumpAndSettle();
+      expect(api.codes, 2);
+      expect(api.lastCodeCheckout, isTrue);
+      expect(find.text('QR kết thúc ca tại công trường'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
       api.dispose();
     },

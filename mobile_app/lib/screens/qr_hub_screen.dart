@@ -14,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/models.dart';
 import '../models/qr_action.dart';
+import '../models/attendance.dart';
 import '../services/api_service.dart';
 import '../widgets/app_snack_bar.dart';
 import '../widgets/content_skeleton.dart';
@@ -199,6 +200,13 @@ class _QrHubScreenState extends State<QrHubScreen> {
     }
     if (!mounted || !widget.active) return;
     final checkout = today != null;
+    if (!ShiftCode.matchesAction(action.token!, checkout)) {
+      throw ApiException(
+        checkout
+            ? 'Cần mã kết thúc ca do chủ thầu cung cấp.'
+            : 'Cần mã vào ca do chủ thầu cung cấp.',
+      );
+    }
     final yes = checkout
         ? await confirmCheckout(context, today.checkedInAt)
         : await _confirm(
@@ -490,7 +498,22 @@ class _QrHubScreenState extends State<QrHubScreen> {
                             ShiftCodeDialog(api: widget.api, jobId: _jobId!),
                       ),
                 icon: const Icon(Icons.qr_code),
-                label: const Text('Hiển thị QR điểm danh'),
+                label: const Text('Tạo mã vào ca'),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _busy || _loading || _jobId == null
+                    ? null
+                    : () => showDialog<void>(
+                        context: context,
+                        builder: (_) => ShiftCodeDialog(
+                          api: widget.api,
+                          jobId: _jobId!,
+                          checkout: true,
+                        ),
+                      ),
+                icon: const Icon(Icons.logout),
+                label: const Text('Tạo mã kết thúc ca'),
               ),
               const SizedBox(height: 16),
               const Text(

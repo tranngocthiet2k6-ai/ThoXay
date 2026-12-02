@@ -1,88 +1,133 @@
 import 'package:flutter/material.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/attendance.dart';
-import '../widgets/commercial_hero.dart';
+import '../services/api_service.dart';
+import '../services/device_photo_picker.dart';
+import '../services/qr_image_decoder.dart';
+import '../widgets/qr_camera.dart';
 
 class ShiftScannerScreen extends StatefulWidget {
-  const ShiftScannerScreen({super.key, required this.jobId});
+  const ShiftScannerScreen({
+    super.key,
+    required this.jobId,
+    this.checkout,
+    this.photoPicker,
+    this.scannerBuilder,
+  });
   final int jobId;
+  final bool? checkout;
+  final DevicePhotoPicker? photoPicker;
+  final Widget Function(ValueChanged<String>)? scannerBuilder;
   @override
   State<ShiftScannerScreen> createState() => _ShiftScannerScreenState();
 }
 
 class _ShiftScannerScreenState extends State<ShiftScannerScreen> {
-  bool _done = false;
+  bool _done = false, _busy = false;
   String? _error;
-  void _detect(BarcodeCapture result) {
-    if (_done) return;
-    for (final barcode in result.barcodes) {
-      final raw = barcode.rawValue;
-      if (raw == null) continue;
-      final token = ShiftCode.parse(raw, widget.jobId);
-      if (token != null) {
-        _done = true;
-        Navigator.pop(context, token);
-        return;
-      }
-      if (_error == null) {
+
+  void _accept(String raw) {
+    if (_done || !mounted) return;
+    final token = ShiftCode.parse(raw, widget.jobId);
+    if (token == null) {
+      setState(
+        () => _error = 'Mã này không thuộc ca làm của công trình đang chọn.',
+      );
+      return;
+    }
+    if (widget.checkout != null &&
+        !ShiftCode.matchesAction(token, widget.checkout!)) {
+      setState(
+        () => _error = widget.checkout!
+            ? 'Đây là mã vào ca. Hãy xin mã kết thúc ca từ chủ thầu.'
+            : 'Đây là mã kết thúc ca. Hãy xin mã vào ca từ chủ thầu.',
+      );
+      return;
+    }
+    _done = true;
+    Navigator.pop(context, token);
+  }
+
+  Future<void> _gallery() async {
+    if (_busy || _done) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final bytes = await (widget.photoPicker ?? DevicePhotoPicker()).pick(
+        ImageSource.gallery,
+      );
+      if (bytes == null || !mounted) return;
+      final raw = await decodeQrImage(bytes);
+      if (!mounted) return;
+      if (raw == null) {
         setState(
-          () => _error = 'Mã này không thuộc ca làm của công trình đang chọn.',
+          () => _error =
+              'Không tìm thấy mã QR trong ảnh. Chọn ảnh rõ nét, đủ bốn góc mã.',
+        );
+      } else {
+        _accept(raw);
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Chưa đọc được ảnh QR. Hãy chọn ảnh khác hoặc quay lại để nhập mã ca làm.',
         );
       }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _cameraCode(String raw) {
+    if (!_busy) _accept(raw);
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xff0f172a),
     appBar: AppBar(
-      backgroundColor: const Color(0xff0f172a),
-      foregroundColor: Colors.white,
-      title: const Text(
-        'Quét QR ca làm',
-        style: TextStyle(color: Colors.white),
+      title: Text(
+        widget.checkout == true ? 'Quét QR kết thúc ca' : 'Quét QR ca làm',
       ),
-    ),
-    body: Stack(
-      fit: StackFit.expand,
-      children: [
-        MobileScanner(
-          onDetect: _detect,
-          errorBuilder: (context, error) => const Center(
-            child: Padding(
-              padding: EdgeInsets.all(24),
-              child: Text(
-                'Không mở được camera. Cho phép truy cập camera hoặc quay lại để nhập mã ca làm.',
-              ),
-            ),
-          ),
-        ),
-        Center(
-          child: IgnorePointer(
-            child: Container(
-              width: 250,
-              height: 250,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.white, width: 3),
-                borderRadius: BorderRadius.circular(24),
-              ),
-            ),
-          ),
-        ),
-        Positioned(
-          left: 24,
-          right: 24,
-          bottom: 32,
-          child: CommercialHero(
-            child: Text(
-              _error ?? 'Đưa mã QR chủ thầu cung cấp vào khung. Mã có hiệu lực 5 phút.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, height: 1.6),
-            ),
-          ),
+      actions: [
+        IconButton(
+          tooltip: 'Chọn ảnh QR từ thư viện',
+          onPressed: _busy ? null : _gallery,
+          icon: const Icon(Icons.photo_library_outlined),
         ),
       ],
+    ),
+    body: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child:
+                widget.scannerBuilder?.call(_cameraCode) ??
+                QrCamera(
+                  onCode: _cameraCode,
+                  onGallery: _busy ? null : _gallery,
+                ),
+          ),
+          if (_busy) const LinearProgressIndicator(),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              _error ?? 'Quét mã chủ thầu cung cấp hoặc chọn ảnh QR từ thư viện. Mã có hiệu lực 5 phút.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: _error == null
+                    ? null
+                    : Theme.of(context).colorScheme.error,
+              ),
+            ),
+          ),
+        ],
+      ),
     ),
   );
 }

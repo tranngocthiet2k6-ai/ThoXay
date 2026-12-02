@@ -122,7 +122,8 @@ class _AttendanceRadarScreenState extends State<AttendanceRadarScreen> {
       if (qr) {
         token = await Navigator.of(context).push<String>(
           MaterialPageRoute(
-            builder: (_) => ShiftScannerScreen(jobId: widget.job.id),
+            builder: (_) =>
+                ShiftScannerScreen(jobId: widget.job.id, checkout: row != null),
           ),
         );
         if (token == null || !mounted) return;

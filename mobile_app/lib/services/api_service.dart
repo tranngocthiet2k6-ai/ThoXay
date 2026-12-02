@@ -225,9 +225,14 @@ class ApiService extends ChangeNotifier {
       '/api/jobs/$id/attendance?day=${isoDay(day)}&page=$page',
     ) as Map<String, dynamic>,
   );
-  Future<ShiftCode> shiftCode(int jobId) async => ShiftCode.fromJson(
-    await _request('POST', '/api/jobs/$jobId/attendance/shift-code')
-        as Map<String, dynamic>,
+  Future<ShiftCode> shiftCode(
+    int jobId, {
+    bool? checkout,
+  }) async => ShiftCode.fromJson(
+    await _request(
+      'POST',
+      '/api/jobs/$jobId/attendance/shift-code${checkout == null ? '' : '?checkout=$checkout'}',
+    ) as Map<String, dynamic>,
   );
   Future<AttendancePage> markAttendance(
     int id,

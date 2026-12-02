@@ -10,9 +10,15 @@ import '../models/attendance.dart';
 import '../services/api_service.dart';
 
 class ShiftCodeDialog extends StatefulWidget {
-  const ShiftCodeDialog({super.key, required this.api, required this.jobId});
+  const ShiftCodeDialog({
+    super.key,
+    required this.api,
+    required this.jobId,
+    this.checkout = false,
+  });
   final ApiService api;
   final int jobId;
+  final bool checkout;
   @override
   State<ShiftCodeDialog> createState() => _ShiftCodeDialogState();
 }
@@ -44,7 +50,10 @@ class _ShiftCodeDialogState extends State<ShiftCodeDialog> {
       _error = null;
     });
     try {
-      final code = await widget.api.shiftCode(widget.jobId);
+      final code = await widget.api.shiftCode(
+        widget.jobId,
+        checkout: widget.checkout,
+      );
       if (mounted) setState(() => _code = code);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -59,7 +68,11 @@ class _ShiftCodeDialogState extends State<ShiftCodeDialog> {
         _code?.expiresAt.difference(DateTime.now()).inSeconds ?? 0;
     final qrSize = (MediaQuery.sizeOf(context).width - 128).clamp(160.0, 260.0);
     return AlertDialog(
-      title: const Text('QR ca làm tại công trường'),
+      title: Text(
+        widget.checkout
+            ? 'QR kết thúc ca tại công trường'
+            : 'QR vào ca tại công trường',
+      ),
       scrollable: true,
       content: SizedBox(
         width: 300,
@@ -82,8 +95,8 @@ class _ShiftCodeDialogState extends State<ShiftCodeDialog> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Thợ quét mã để check-in hoặc check-out. Chỉ chia sẻ tại công trường.',
+              Text(
+                '${widget.checkout ? 'Thợ dùng mã để kết thúc ca.' : 'Thợ dùng mã để vào ca.'} Chỉ chia sẻ tại công trường. Tạo mã mới sẽ thay thế mã trước.',
                 textAlign: TextAlign.center,
               ),
               TextButton.icon(

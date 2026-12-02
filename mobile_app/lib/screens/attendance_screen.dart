@@ -92,6 +92,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
 
   Future<void> _mark(bool checkout, {String? qr}) async {
     if (_busy || _confirming) return;
+    if (qr != null && !ShiftCode.matchesAction(qr, checkout)) {
+      setState(
+        () => _error = checkout
+            ? 'Cần mã kết thúc ca do chủ thầu cung cấp.'
+            : 'Cần mã vào ca do chủ thầu cung cấp.',
+      );
+      return;
+    }
     _confirming = true;
     try {
       if (checkout) {
@@ -143,7 +151,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     try {
       final token = await Navigator.of(context).push<String>(
         MaterialPageRoute(
-          builder: (_) => ShiftScannerScreen(jobId: widget.job.id),
+          builder: (_) =>
+              ShiftScannerScreen(jobId: widget.job.id, checkout: checkout),
         ),
       );
       if (token != null && mounted) await _mark(checkout, qr: token);
@@ -159,6 +168,15 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
     );
     if (token != null && mounted) await _mark(checkout, qr: token);
   }
+
+  void _issueCode(bool checkout) => showDialog<void>(
+    context: context,
+    builder: (_) => ShiftCodeDialog(
+      api: widget.api,
+      jobId: widget.job.id,
+      checkout: checkout,
+    ),
+  );
 
   Future<void> _upload(AttendanceEntry row) async {
     if (_busy || _choosing) return;
@@ -412,17 +430,14 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               label: Text('Xem ngày công: ${isoDay(_day)}'),
                             ),
                             OutlinedButton.icon(
-                              onPressed: _busy
-                                  ? null
-                                  : () => showDialog<void>(
-                                      context: context,
-                                      builder: (_) => ShiftCodeDialog(
-                                        api: widget.api,
-                                        jobId: widget.job.id,
-                                      ),
-                                    ),
-                              icon: const Icon(Icons.qr_code_2),
-                              label: const Text('Tạo QR cho hôm nay'),
+                              onPressed: _busy ? null : () => _issueCode(false),
+                              icon: const Icon(Icons.login),
+                              label: const Text('Tạo mã vào ca'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _busy ? null : () => _issueCode(true),
+                              icon: const Icon(Icons.logout),
+                              label: const Text('Tạo mã kết thúc ca'),
                             ),
                           ],
                         ),
@@ -631,12 +646,11 @@ class _CodeInputState extends State<_CodeInput> {
       key: _form,
       child: TextFormField(
         controller: _text,
-        maxLength: 43,
+        maxLength: 47,
         decoration: const InputDecoration(labelText: 'Mã chủ thầu cung cấp'),
-        validator: (v) =>
-            RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(v?.trim() ?? '')
+        validator: (v) => ShiftCode.validToken(v?.trim() ?? '')
             ? null
-            : 'Mã ca làm gồm 43 ký tự',
+            : 'Dán đầy đủ mã vào ca hoặc kết thúc ca chủ thầu cung cấp',
       ),
     ),
     actions: [

@@ -146,6 +146,20 @@ class AttendanceTest {
   mark("check-in",Map.of("latitude",10.0036,"longitude",106,"accuracyMeters",150),200);
   assertThat(record().getCheckinAccuracy()).isEqualTo(150);
  }
+ @Test void typedShiftCodesCannotBeUsedForTheOppositeAction()throws Exception{
+  String out=typedCode(true);assertThat(out).startsWith("OUT_");
+  mark("check-in",Map.of("qrToken",out),409);assertThat(records.total(app.getId())).isZero();
+  String in=typedCode(false);assertThat(in).startsWith("IN_");
+  mark("check-in",Map.of("qrToken",in),200);
+  mark("check-out",Map.of("qrToken",in),409);assertThat(record().getCheckedOutAt()).isNull();
+  out=typedCode(true);mark("check-out",Map.of("qrToken",out),200);
+  assertThat(record().getCheckoutMethod()).isEqualTo("QR");
+ }
+ String typedCode(boolean checkout)throws Exception{
+  var result=mvc.perform(post("/api/jobs/"+job.getId()+"/attendance/shift-code").param("checkout",Boolean.toString(checkout)).header("Authorization",token(owner)))
+    .andExpect(status().isOk()).andReturn();
+  return json.readTree(result.getResponse().getContentAsString()).path("token").asText();
+ }
  @Test void shiftCodesAreHashedRotatableAndExpireAfterFiveMinutes()throws Exception{
   String first=code();assertThat(first).hasSize(43);assertThat(codes.findById(job.getId()).orElseThrow().getTokenHash()).hasSize(64).isNotEqualTo(first);
   mark("check-in",Map.of("qrToken",first),200);String second=code();assertThat(second).isNotEqualTo(first);mark("check-out",Map.of("qrToken",first),409);

@@ -109,13 +109,14 @@ class _PhotosApi extends AttendanceApi {
 
 class _ShiftApi extends AttendanceApi {
   @override
-  Future<ShiftCode> shiftCode(int jobId) async => ShiftCode.fromJson({
-    'jobId': jobId,
-    'token': 'a' * 43,
-    'expiresAt': DateTime.now()
-        .add(const Duration(minutes: 5))
-        .toIso8601String(),
-  });
+  Future<ShiftCode> shiftCode(int jobId, {bool? checkout}) async =>
+      ShiftCode.fromJson({
+        'jobId': jobId,
+        'token': 'a' * 43,
+        'expiresAt': DateTime.now()
+            .add(const Duration(minutes: 5))
+            .toIso8601String(),
+      });
 }
 
 class _FailingPayrollApi extends WalletApi {
