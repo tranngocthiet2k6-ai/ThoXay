@@ -171,6 +171,10 @@ void main() {
           contrast(bodyTheme.colorScheme.primary, background),
           greaterThanOrEqualTo(4.5),
         );
+        expect(
+          contrast(bodyTheme.colorScheme.error, background),
+          greaterThanOrEqualTo(4.5),
+        );
         await tester.tap(find.byKey(const ValueKey('header-weather')));
         await tester.pumpAndSettle();
         expect(

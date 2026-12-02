@@ -181,7 +181,7 @@ class _HeroGreetingState extends State<HeroGreeting>
         onSurfaceVariant: muted,
         surfaceContainerHighest: footer,
         outline: const Color(0xff8292a9),
-        error: const Color(0xffffd29b),
+        error: white,
       ),
       textTheme: theme.textTheme
           .apply(bodyColor: white, displayColor: white)
